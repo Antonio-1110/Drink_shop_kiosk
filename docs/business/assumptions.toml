@@ -1,0 +1,185 @@
+# Business plan assumptions: every number the model uses lives here, nowhere else.
+# Money is Singapore dollars (S$). Change a value, then run:
+#   python docs/business/model.py
+# which rewrites docs/business/numbers.md and docs/business/charts/*.png.
+#
+# "source" says where a number came from. "est." means a working estimate, not a quote:
+# replace it with a supplier quote before spending money on it.
+
+[general]
+checked_on = "2026-12-05"
+gst_registered = false        # under S$1M taxable sales a year, so menu prices keep no GST
+days_per_month = 30
+large_share = 0.40            # share of cups sold as large
+large_ingredient_factor = 1.30 # large cup uses 30% more of every ingredient
+items_per_payment = 1.3       # cups per payment; matters because card fees have a fixed part
+waste_rate = 0.04             # ingredient spoilage and discards, share of ingredient cost
+sugar_level_avg = 0.70        # average sugar level customers pick (100% = full recipe)
+
+# ---------------------------------------------------------------- ingredients
+# cost per unit of measure (mL or g)
+[ingredients]
+"Black tea"         = { cost = 0.00040, unit = "mL", group = "Tea base",  source = "est.: loose leaf ~S$30/kg wholesale, 12 g per litre brewed, plus water and heat" }
+"Green tea"         = { cost = 0.00045, unit = "mL", group = "Tea base",  source = "est.: ~S$35/kg leaf, 12 g/L" }
+"Oolong tea"        = { cost = 0.00057, unit = "mL", group = "Tea base",  source = "est.: ~S$45/kg leaf, 12 g/L" }
+"Fresh milk"        = { cost = 0.00285, unit = "mL", group = "Milk",      source = "FairPrice Meiji 2 L S$6.70 (S$3.35/L, Dec 2026) less ~15% for trade/bulk" }
+"Oat milk"          = { cost = 0.00420, unit = "mL", group = "Milk",      source = "est.: barista oat milk ~S$4.20/L trade" }
+"Sugar syrup"       = { cost = 0.00250, unit = "mL", group = "Sweetener", source = "est.: cane sugar / fructose syrup ~S$2.50/L" }
+"Brown sugar syrup" = { cost = 0.00500, unit = "mL", group = "Sweetener", source = "est.: ~S$5/L" }
+"Tapioca pearls"    = { cost = 0.01000, unit = "g",  group = "Toppings",  source = "est.: ready-to-use packaged pearls ~S$10/kg; raw pearls ~S$8.50/kg dry (EUR 16.95 / 3 kg) but need a cooker" }
+"Passion fruit"     = { cost = 0.01200, unit = "mL", group = "Fruit & coffee", source = "est.: passion fruit purée/jam ~S$12/L" }
+"Lemon"             = { cost = 0.01000, unit = "g",  group = "Fruit & coffee", source = "est.: fresh lemons ~S$10/kg" }
+"Mango puree"       = { cost = 0.00900, unit = "mL", group = "Fruit & coffee", source = "est.: ~S$9/L" }
+"Espresso"          = { cost = 0.01200, unit = "mL", group = "Fruit & coffee", source = "est.: beans ~S$40/kg, 18 g per 60 mL" }
+"Ice"               = { cost = 0.00015, unit = "g",  group = "Ice & water", source = "est.: ice maker water + power ~S$0.15/kg" }
+
+# cup + sealing film + wide straw, per cup
+[packaging]
+small = 0.10   # 500 mL PP cup S$0.057 (Packman 16 oz 1,000 pcs S$56.80) + film S$0.01 + straw S$0.03
+large = 0.12   # 700 mL PP cup ~S$0.08 + film + straw
+
+# ---------------------------------------------------------------- menu
+# Recipes and prices are the demo menu in kiosk_backend/operation/management/commands/seed_demo.py,
+# read as the small cup. The demo recipes have no sweetener line except brown sugar, so a
+# "Sugar syrup" line (25 mL at 100% sugar) is added here for sweetened teas.
+# "sugar" lists the ingredients scaled by the customer's sugar level. "weight" = share of sales.
+[[drinks]]
+name = "Classic Milk Tea"
+small = 3.80
+large = 4.60
+weight = 0.22
+recipe = { "Black tea" = 250, "Fresh milk" = 80, "Sugar syrup" = 25, "Ice" = 150 }
+sugar = ["Sugar syrup"]
+
+[[drinks]]
+name = "Brown Sugar Pearl Milk"
+small = 4.80
+large = 5.60
+weight = 0.20
+recipe = { "Fresh milk" = 250, "Brown sugar syrup" = 30, "Tapioca pearls" = 60, "Ice" = 100 }
+sugar = ["Brown sugar syrup"]
+
+[[drinks]]
+name = "Oolong Oat Latte"
+small = 4.50
+large = 5.30
+weight = 0.10
+recipe = { "Oolong tea" = 250, "Oat milk" = 100, "Sugar syrup" = 20, "Ice" = 150 }
+sugar = ["Sugar syrup"]
+
+[[drinks]]
+name = "Passion Fruit Green Tea"
+small = 3.90
+large = 4.70
+weight = 0.14
+recipe = { "Green tea" = 300, "Passion fruit" = 60, "Sugar syrup" = 20, "Ice" = 150 }
+sugar = ["Sugar syrup"]
+
+[[drinks]]
+name = "Lemon Black Tea"
+small = 3.20
+large = 3.90
+weight = 0.10
+recipe = { "Black tea" = 300, "Lemon" = 40, "Sugar syrup" = 25, "Ice" = 150 }
+sugar = ["Sugar syrup"]
+
+[[drinks]]
+name = "Mango Smoothie"
+small = 5.20
+large = 6.00
+weight = 0.08
+recipe = { "Mango puree" = 150, "Fresh milk" = 50, "Ice" = 200 }
+sugar = []
+
+[[drinks]]
+name = "Iced Latte"
+small = 4.20
+large = 5.00
+weight = 0.10
+recipe = { "Espresso" = 60, "Fresh milk" = 200, "Ice" = 150 }
+sugar = []
+
+[[drinks]]
+name = "Iced Oolong Tea"
+small = 2.80
+large = 3.40
+weight = 0.06
+recipe = { "Oolong tea" = 350, "Ice" = 150 }
+sugar = []
+
+# ---------------------------------------------------------------- payments
+# fee = percent of the payment + fixed S$ part, never below "min".
+# Stripe: stripe.com/en-gb-sg/pricing (checked 2026-12-04). HitPay: hitpayapp.com/sg/pricing
+# in-person rates (checked 2026-12-05). The backend already speaks Stripe (checkout/stripe_gateway.py).
+[payments]
+"PayNow, static QR to bank"   = { pct = 0.000, fixed = 0.00, min = 0.00, note = "Company SGQR straight to the bank: no fee, but payment matching needs a bank API or alert emails" }
+"PayNow via HitPay"           = { pct = 0.004, fixed = 0.00, min = 0.10, note = "in-person rate 0.4%, min S$0.10" }
+"PayNow via Stripe"           = { pct = 0.013, fixed = 0.00, min = 0.00, note = "1.3%" }
+"GrabPay via HitPay"          = { pct = 0.022, fixed = 0.00, min = 0.00, note = "in-person 2.2%" }
+"GrabPay via Stripe"          = { pct = 0.033, fixed = 0.00, min = 0.00, note = "3.3%" }
+"Card via HitPay terminal"    = { pct = 0.025, fixed = 0.50, min = 0.00, note = "domestic card in person 2.5% + S$0.50" }
+"Card via Stripe"             = { pct = 0.034, fixed = 0.50, min = 0.00, note = "domestic card 3.4% + S$0.50 (Terminal same; Tap to Pay +S$0.15)" }
+
+# share of payments by method, per named mix
+[mixes.base]
+"PayNow via Stripe" = 0.55
+"Card via Stripe" = 0.35
+"GrabPay via Stripe" = 0.10
+
+[mixes.hitpay]
+"PayNow via HitPay" = 0.55
+"Card via HitPay terminal" = 0.35
+"GrabPay via HitPay" = 0.10
+
+[mixes.paynow_first]
+"PayNow, static QR to bank" = 0.75
+"Card via HitPay terminal" = 0.20
+"GrabPay via HitPay" = 0.05
+
+[mixes.card_only]
+"Card via Stripe" = 1.0
+
+# ---------------------------------------------------------------- one-off costs (capex)
+[capex]
+"Automated drink machine"        = { cost = 70000, source = "est.: robotic boba kiosks quoted up to US$50k ex-works (Vending Times); plus shipping, import GST 9%, install. Range S$45k-95k" }
+"Chiller + food-grade probes"    = { cost = 2500,  source = "est.: under-counter commercial chiller + 2 probes" }
+"Ice maker 100 kg/day"           = { cost = 3500,  source = "est.; skip if the machine has one built in" }
+"Ordering screen, PC, QR scanner"= { cost = 3000,  source = "est.: 21.5-27in portrait touch + fanless PC (hardware spec)" }
+"Payment reader"                 = { cost = 500,   source = "est.: unattended reader; HitPay/Stripe readers S$300-700" }
+"4G router + UPS"                = { cost = 800,   source = "est." }
+"Fit-out, power, water, signage" = { cost = 10000, source = "est.: kiosk spot, not a shop (a full shop fit-out ran ~S$85k, Malay Mail Oct 2026)" }
+"Licences, company, insurance"   = { cost = 2500,  source = "est.: ACRA + SFA food shop licence + first-year insurance" }
+"Rental deposit (3 months)"      = { cost = 9000,  source = "3 x base rent" }
+"Opening stock + packaging"      = { cost = 2000,  source = "est." }
+"Contingency (10% of equipment)" = { cost = 8000,  source = "rule of thumb" }
+
+# ---------------------------------------------------------------- monthly fixed costs (opex)
+[opex]
+"Rent (indoor kiosk spot)"       = { cost = 3000, source = "est.: 50-100 sq ft in a suburban mall or office lobby; prime MRT spots S$5k-8k (Seth Lui guide, SRX listings)" }
+"Restock + cleaning labour"      = { cost = 630,  source = "1.5 h/day x 30 days x S$14/h part-timer (owner's own time if they do it)" }
+"Electricity"                    = { cost = 420,  source = "~45 kWh/day x 30 x ~S$0.31/kWh (SP Q4 2026 ~28.6c before GST)" }
+"Maintenance + spares"           = { cost = 350,  source = "est.: ~6% of machine cost a year" }
+"Restock transport"              = { cost = 150,  source = "est." }
+"Accounting, licences, admin"    = { cost = 150,  source = "est." }
+"Insurance"                      = { cost = 100,  source = "est.: public liability + equipment" }
+"Cleaning supplies"              = { cost = 80,   source = "est.: CIP detergent, sanitiser, cloths" }
+"Pest control"                   = { cost = 60,   source = "est.: food premises contract" }
+"Software, hosting, 4G data"     = { cost = 60,   source = "est.: small cloud server + backups + SIM" }
+"Water"                          = { cost = 40,   source = "est." }
+
+[depreciation]
+years = 5      # straight line for the P&L view; cash view uses the real outlay
+
+# ---------------------------------------------------------------- scenarios
+[scenarios.low]
+cups_per_day = 60
+mix = "base"
+rent = 3000
+[scenarios.base]
+cups_per_day = 120
+mix = "base"
+rent = 3000
+[scenarios.high]
+cups_per_day = 200
+mix = "base"
+rent = 3000

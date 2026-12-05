@@ -2,6 +2,8 @@
 
 Self-order kiosk for a drink shop: a React + Vite touchscreen UI and a Django REST backend that tracks per-shop ingredient stock.
 
+New here (person or agent)? [AGENTS.md](AGENTS.md) routes you: the [repo map](docs/map/AGENTS.md) of the backend, the [business plan](docs/business/business-plan.md) (costs per drink, payment fees, break-even) and the [hardware spec](docs/hardware-spec.md).
+
 ## Run it locally
 
 The quick way, from the repo root (needs Python 3 and Node.js):
