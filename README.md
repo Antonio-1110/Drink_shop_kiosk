@@ -32,6 +32,14 @@ Staff sign in at http://localhost:8000/admin/. The **Dashboard** link at the top
 page (http://localhost:8000/admin/dashboard/) shows charts of orders and their statuses, sales,
 popular drinks, stock running out, fridge temperatures, and orders that need attention.
 
+The **technician app** at http://localhost:8000/tech/ is the phone-sized page for whoever looks
+after the unstaffed shops (same staff login, English/中文). It covers day-to-day customer service
+(find an order by number, PIN or payment reference, see its whole timeline, refund, remake for free,
+make a new pickup code, open the customer's locker, write notes and complaints) and record keeping
+(stock restock/waste/count, menu prices and on/off sale, fridge readings, dairy lock, cleaning,
+incidents, lockers). Every change goes through the usual backend rules and is written to the
+logbook (`kiosk_backend/technician/`), which can't be edited afterwards.
+
 To run the backend the way it runs on a server (PostgreSQL, gunicorn, the background-jobs worker,
 daily backups, HTTPS, a staging copy), see [deploy/README.md](deploy/README.md):
 

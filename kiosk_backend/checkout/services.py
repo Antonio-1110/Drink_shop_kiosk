@@ -247,6 +247,26 @@ def refund_unmade_order(order, reason='', actor='system'):
     return True
 
 
+def refund_complaint(order, reason, actor):
+    """Gives the money back for an order the customer already collected (a complaint: wrong or bad
+    drink). The order keeps its COLLECTED status, since the drink was handed over; its payments
+    become REFUND_NEEDED with the reason, then refunded like any other. Returns the attempts
+    refunded, empty if nothing was paid or it isn't COLLECTED."""
+    with transaction.atomic():
+        order = Order.objects.select_for_update().get(pk=order.pk)
+        if order.status != Order.Status.COLLECTED:
+            return []
+        attempts = list(order.payment_attempts.select_for_update().filter(status=PaymentAttempt.Status.SUCCEEDED)
+                        .exclude(amount=0))
+        for attempt in attempts:
+            attempt.status = PaymentAttempt.Status.REFUND_NEEDED
+            attempt.note = f"Complaint, refunded by {actor}: {reason}"[:200]
+            attempt.save(update_fields=['status', 'note', 'updated_at'])
+    for attempt in attempts:
+        refund(attempt)
+    return attempts
+
+
 def refund(attempt):
     try:
         refunded = PROVIDERS[attempt.method].refund(attempt)

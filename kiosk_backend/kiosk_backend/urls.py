@@ -21,6 +21,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 urlpatterns = [
     path('admin/dashboard/', include('dashboard.urls')),
     path('admin/', admin.site.urls),
+    path('tech/', include('technician.urls')),
     path('ordering/', include('ordering.urls')),
     path('operation/', include('operation.urls')),
     path('', include('checkout.urls')),

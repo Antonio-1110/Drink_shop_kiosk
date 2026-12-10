@@ -6,7 +6,7 @@ An unstaffed bubble tea kiosk for Singapore: customers order on a touchscreen or
 
 | Folder | What it holds |
 |---|---|
-| `kiosk_backend/` | Django + DRF backend: `ordering/`, `checkout/` (payments), `operation/` (shops, machines, stock), `dashboard/` (staff charts) |
+| `kiosk_backend/` | Django + DRF backend: `ordering/`, `checkout/` (payments), `operation/` (shops, machines, stock), `dashboard/` (staff charts), `technician/` (staff phone app at /tech/, logbook) |
 | `edge/` | Python service on each shop's edge computer: machine driver, fridge probes, outbox |
 | `kiosk-app/` | React + Vite touchscreen ordering UI |
 | `mobile-app/` | Expo (React Native) phone app; has its own [AGENTS.md](mobile-app/AGENTS.md) |

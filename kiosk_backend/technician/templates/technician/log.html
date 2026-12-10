@@ -1,0 +1,23 @@
+{% extends "technician/base.html" %}{% load tech %}
+{% block content %}
+{% if can.log %}
+<details class="action" open><summary>{% t "Write in the logbook" %}</summary>
+<form method="post" action="{% url 'tech-log-act' %}" class="stack">{% csrf_token %}<input type="hidden" name="what" value="add"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <div class="filter-row">
+    <select name="kind" aria-label="{% t 'Kind' %}">{% for k, label in new_kinds %}<option value="{{ k }}">{{ label|tr_in:lang }}</option>{% endfor %}</select>
+    <select name="shop" aria-label="{% t 'Shop' %}"><option value="">{% t "No particular shop" %}</option>{% for s in shops %}<option value="{{ s.pk }}"{% if shop_id == s.pk|stringformat:"d" %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
+  </div>
+  <textarea name="note" rows="3" required placeholder="{% t 'What happened, what you did' %}"></textarea>
+  <button type="submit">{% t "Save note" %}</button>
+</form></details>
+{% endif %}
+<form class="filters" method="get">
+  <div class="filter-row">
+    <select name="kind" aria-label="{% t 'Kind' %}"><option value="">{% t "Everything" %}</option>{% for k, label in kinds %}<option value="{{ k }}"{% if k == kind %} selected{% endif %}>{{ label|tr_in:lang }}</option>{% endfor %}</select>
+    <select name="shop" aria-label="{% t 'Shop' %}"><option value="">{% t "All shops" %}</option>{% for s in shops %}<option value="{{ s.pk }}"{% if shop_id == s.pk|stringformat:"d" %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
+    <label class="check"><input type="checkbox" name="open" value="1"{% if open_only %} checked{% endif %}> {% t "Open only" %}</label>
+  </div>
+  <button type="submit">{% t "Show" %}</button>
+</form>
+{% include "technician/entries.html" with entries=entries %}
+{% endblock %}

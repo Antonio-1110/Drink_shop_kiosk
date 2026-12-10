@@ -1,0 +1,11 @@
+{% load tech %}<ul class="list">
+{% for e in entries %}
+  <li class="row plain{% if e.is_open %} warn{% endif %}"><strong>{{ e.get_kind_display|tr_in:lang }}</strong>{% if e.shop %} · {{ e.shop }}{% endif %}{% if e.order_id %} · <a href="{% url 'tech-order' e.order_id %}">#{{ e.order_id }}</a>{% endif %}
+    <br>{{ e.text }}
+    <br><small>{{ e.at|date:"j M H:i" }} · {{ e.author_name }}{% if e.resolved_at %} · ✓ {{ e.resolved_by }}: {{ e.resolution }}{% endif %}</small>
+    {% if e.is_open and can.log %}
+    <form method="post" action="{% url 'tech-log-act' %}" class="inline">{% csrf_token %}<input type="hidden" name="what" value="resolve"><input type="hidden" name="entry" value="{{ e.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <input name="note" required placeholder="{% t 'How it was resolved' %}"><button type="submit">{% t "Resolve" %}</button></form>
+    {% endif %}</li>
+{% empty %}<li class="empty">{% t "Nothing written yet." %}</li>{% endfor %}
+</ul>

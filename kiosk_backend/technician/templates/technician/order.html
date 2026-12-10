@@ -1,0 +1,117 @@
+{% extends "technician/base.html" %}{% load tech %}
+{% block heading %}{% t "Order" %} #{{ order.pk }}{% endblock %}
+{% block content %}
+<section class="card summary">
+  <span class="status s-{{ order.status|lower }}">{{ order.get_status_display|tr_in:lang }}</span>
+  <dl>
+    <dt>{% t "Shop" %}</dt><dd><a href="{% url 'tech-shop' order.shop_id %}">{{ order.shop }}</a></dd>
+    <dt>{% t "Placed" %}</dt><dd>{{ order.time|date:"j M Y H:i" }}</dd>
+    <dt>{% t "Total" %}</dt><dd>${{ order.revenue }}</dd>
+    {% if order.user_id %}<dt>{% t "Customer id" %}</dt><dd>{{ order.user_id }}</dd>{% endif %}
+    {% if order.payment_reference %}<dt>{% t "Payment reference" %}</dt><dd>{{ order.payment_reference }}</dd>{% endif %}
+    {% if holding %}<dt>{% t "Locker" %}</dt><dd>{% for lk in holding %}{{ lk.number }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+    {% for e in remade %}<dt>{% t "Remade as" %}</dt><dd><a href="{% url 'tech-order' e.details.remake %}">#{{ e.details.remake }}</a></dd>{% endfor %}
+  </dl>
+</section>
+
+{% if show_code %}
+<section class="card code" aria-labelledby="code-h">
+  <h2 id="code-h">{% t "Pickup code" %}</h2>
+  <p class="pin">{{ order.pickup_pin }}</p>
+  {% if qr %}<details><summary>{% t "Show QR code" %}</summary><img src="{{ qr }}" alt="{% t 'Pickup QR code' %}" width="180" height="180"></details>{% endif %}
+  <p class="hint">{% t "Only read this to the customer who placed the order." %}</p>
+</section>
+{% endif %}
+
+<section aria-labelledby="items-h">
+  <h2 id="items-h">{% t "Drinks" %}</h2>
+  <ul class="list">
+  {% for item in items %}
+    <li class="row plain"><strong>{% if item.drink %}{{ item.drink.name }}{% else %}{% t "Own drink" %}: {% for line in item.custom_ingredients.all %}{{ line.ingredient }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</strong>
+      <br><small>{{ item.get_size_display|tr_in:lang }} · {% t "sugar" %} {{ item.get_sugar_display }} · {% t "ice" %} {{ item.get_ice_display }}{% if item.nutri_grade %} · Nutri-Grade {{ item.nutri_grade }}{% endif %}{% if item.unit_price is not None %} · ${{ item.unit_price }}{% endif %}</small></li>
+  {% endfor %}
+  </ul>
+</section>
+
+{% if can.orders or can.refunds %}
+<section aria-labelledby="do-h">
+  <h2 id="do-h">{% t "Help the customer" %}</h2>
+  <div class="actions">
+  {% if can.orders and can_hand_over %}
+    <details class="action"><summary>{% if holding %}{% t "Open their locker" %}{% else %}{% t "Hand over by hand" %}{% endif %}</summary>
+      <form method="post" action="{% url 'tech-order-act' order.pk %}">{% csrf_token %}<input type="hidden" name="what" value="hand_over">
+        <p class="hint">{% if holding %}{% t "The machine opens the locker; the order counts as collected once the door opens." %}{% else %}{% t "Use when the drink was given to the customer another way. Each step is recorded as yours." %}{% endif %}</p>
+        <input name="note" placeholder="{% t 'Why (optional)' %}"><button type="submit">{% t "Confirm" %}</button></form></details>
+    <details class="action"><summary>{% t "New pickup code" %}</summary>
+      <form method="post" action="{% url 'tech-order-act' order.pk %}">{% csrf_token %}<input type="hidden" name="what" value="new_code">
+        <p class="hint">{% t "For a customer who lost their PIN or QR code. The old code stops working." %}</p>
+        <input name="note" placeholder="{% t 'Why (optional)' %}"><button type="submit">{% t "Make a new code" %}</button></form></details>
+  {% endif %}
+  {% if can.refunds and can_refund %}
+    <details class="action"><summary>{% t "Refund" %}</summary>
+      <form method="post" action="{% url 'tech-order-act' order.pk %}">{% csrf_token %}<input type="hidden" name="what" value="refund">
+        <p class="hint">{% if order.status == 'COLLECTED' %}{% t "A complaint: the full amount goes back to the customer; the order stays collected." %}{% else %}{% t "The drink wasn't made: the full amount goes back to the customer." %}{% endif %}</p>
+        <input name="note" required placeholder="{% t 'Reason (required)' %}"><button type="submit" class="danger">{% t "Refund" %} ${{ order.revenue }}</button></form></details>
+  {% endif %}
+  {% if can.orders and can_remake %}
+    <details class="action"><summary>{% t "Remake for free" %}</summary>
+      <form method="post" action="{% url 'tech-order-act' order.pk %}">{% csrf_token %}<input type="hidden" name="what" value="remake">
+        <p class="hint">{% t "Places a free order with the same drinks. The machine makes it and the customer collects it with a new PIN." %}</p>
+        <input name="note" required placeholder="{% t 'Reason (required)' %}"><button type="submit">{% t "Remake" %}</button></form></details>
+  {% endif %}
+  {% if can.orders and can_pay %}
+    <details class="action"><summary>{% t "Mark as paid" %}</summary>
+      <form method="post" action="{% url 'tech-order-act' order.pk %}">{% csrf_token %}<input type="hidden" name="what" value="mark_paid">
+        <p class="hint">{% t "Only after you checked the money arrived (cash, or a transfer you can see)." %}</p>
+        <input name="note" placeholder="{% t 'How it was paid' %}"><button type="submit">{% t "Mark paid" %}</button></form></details>
+  {% endif %}
+  {% if can.orders and can_cancel %}
+    <details class="action"><summary>{% t "Cancel" %}</summary>
+      <form method="post" action="{% url 'tech-order-act' order.pk %}">{% csrf_token %}<input type="hidden" name="what" value="cancel">
+        <input name="note" placeholder="{% t 'Why (optional)' %}"><button type="submit" class="danger">{% t "Cancel the order" %}</button></form></details>
+  {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<section aria-labelledby="pay-h">
+  <h2 id="pay-h">{% t "Payments" %}</h2>
+  <ul class="list">
+  {% for a in attempts %}
+    <li class="row plain"><strong>{{ a.method }} ${{ a.amount }}</strong> · {{ a.get_status_display|tr_in:lang }}
+      <br><small>{{ a.created_at|date:"j M H:i" }}{% if a.provider_ref %} · {{ a.provider_ref }}{% endif %}{% if a.note %} · {{ a.note }}{% endif %}</small>
+      {% if a.status == 'REFUND_NEEDED' and can.refunds %}
+      <form method="post" action="{% url 'tech-order-act' order.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="what" value="refunded"><input type="hidden" name="attempt" value="{{ a.pk }}">
+        <input name="note" placeholder="{% t 'How you paid it back' %}"><button type="submit">{% t "Refunded by hand" %}</button></form>
+      {% endif %}</li>
+  {% empty %}<li class="empty">{% t "No payments." %}</li>{% endfor %}
+  </ul>
+</section>
+
+<section aria-labelledby="tl-h">
+  <h2 id="tl-h">{% t "Timeline" %}</h2>
+  <ol class="timeline">
+  {% for r in timeline %}
+    <li class="tl-{{ r.kind }}"><time>{{ r.at|date:"j M H:i:s" }}</time>
+      <strong>{{ r.title|tr_in:lang }}</strong> <span class="who">{{ r.who }}</span>
+      {% if r.detail %}<br><small>{{ r.detail }}</small>{% endif %}
+      {% if r.entry.is_open %}<span class="pill warn">{% t "open" %}</span>{% elif r.entry.resolved_at %}<br><small>✓ {{ r.entry.resolved_by }}: {{ r.entry.resolution }}</small>{% endif %}
+      {% if r.entry.is_open and can.log %}
+      <form method="post" action="{% url 'tech-log-act' %}" class="inline">{% csrf_token %}<input type="hidden" name="what" value="resolve"><input type="hidden" name="entry" value="{{ r.entry.pk }}"><input type="hidden" name="next" value="{{ request.path }}">
+        <input name="note" required placeholder="{% t 'How it was resolved' %}"><button type="submit">{% t "Resolve" %}</button></form>
+      {% endif %}</li>
+  {% endfor %}
+  </ol>
+</section>
+
+{% if can.log %}
+<section aria-labelledby="note-h">
+  <h2 id="note-h">{% t "Add a note" %}</h2>
+  <form method="post" action="{% url 'tech-order-act' order.pk %}" class="stack">{% csrf_token %}<input type="hidden" name="what" value="note">
+    <select name="kind" aria-label="{% t 'Kind' %}">{% for k, label in entry_kinds %}<option value="{{ k }}">{{ label|tr_in:lang }}</option>{% endfor %}</select>
+    <textarea name="note" rows="3" required placeholder="{% t 'What the customer said, what you did' %}"></textarea>
+    <button type="submit">{% t "Save note" %}</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

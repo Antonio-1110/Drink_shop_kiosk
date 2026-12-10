@@ -1,0 +1,48 @@
+{% extends "technician/base.html" %}{% load tech %}
+{% block content %}
+<form class="search" method="get" action="{% url 'tech-orders' %}">
+  <input type="search" name="q" placeholder="{% t 'Order number, PIN or payment reference' %}" aria-label="{% t 'Find an order' %}">
+  <button type="submit">{% t "Find" %}</button>
+</form>
+
+<section aria-labelledby="shops-h">
+  <h2 id="shops-h">{% t "Shops" %}</h2>
+  <ul class="cards">
+  {% for st in states %}
+    <li><a class="card shop-card" href="{% url 'tech-shop' st.shop.pk %}">
+      <strong>{{ st.shop.name }}</strong>
+      {% if not st.kiosk %}<span class="pill">{% t "No machine set up" %}</span>
+      {% elif st.closed %}<span class="pill bad">{% if st.closed == 'maintenance' %}{% t "Closed for maintenance" %}{% elif st.closed == 'machine_offline' %}{% t "Closed: machine offline" %}{% else %}{% t "Closed: machine not ready" %}{% endif %}</span>
+      {% else %}<span class="pill good">{% t "Selling" %}</span>{% endif %}
+      {% if st.dairy_lock %}<span class="pill bad">{% t "Dairy lock on" %}</span>{% endif %}
+      {% if st.paused %}<span class="pill warn">{% t "Failed drinks" %}: {{ st.kiosk.consecutive_failures }}</span>{% endif %}
+      {% for part in st.parts_down %}<span class="pill warn">{{ part }}</span>{% endfor %}
+    </a></li>
+  {% empty %}<li class="empty">{% t "No shops yet." %}</li>{% endfor %}
+  </ul>
+</section>
+
+<section aria-labelledby="attn-h">
+  <h2 id="attn-h">{% t "Needs attention" %}</h2>
+  {% if not alerts and not problem_orders and not waiting and not open_entries and not locker_problems %}
+  <p class="empty">{% t "Nothing needs you right now." %}</p>
+  {% endif %}
+  <ul class="list">
+  {% for a in alerts %}
+    <li class="row bad"><a href="{% url 'tech-shop' a.shop_id %}"><strong>{{ a.get_kind_display|tr_in:lang }}</strong> · {{ a.shop }}<br><small>{{ a.message }} · {% t "since" %} {{ a.opened_at|date:"j M H:i" }}</small></a></li>
+  {% endfor %}
+  {% for shop, lines in locker_problems %}{% for line in lines %}
+    <li class="row warn"><a href="{% url 'tech-shop' shop.pk %}"><strong>{% t "Locker" %}</strong> · {{ shop }}<br><small>{{ line }}</small></a></li>
+  {% endfor %}{% endfor %}
+  {% for o in problem_orders %}
+    <li class="row warn"><a href="{% url 'tech-order' o.pk %}"><strong>#{{ o.pk }} {{ o.get_status_display|tr_in:lang }}</strong> · {{ o.shop }}<br><small>{{ o.time|date:"j M H:i" }} · ${{ o.revenue }}{% if o.status == 'REFUND_NEEDED' %} · {% t "refund to make by hand" %}{% endif %}</small></a></li>
+  {% endfor %}
+  {% for o in waiting %}
+    <li class="row"><a href="{% url 'tech-order' o.pk %}"><strong>#{{ o.pk }} {% t "ready, not collected" %}</strong> · {{ o.shop }}<br><small>{% t "placed" %} {{ o.time|date:"j M H:i" }}</small></a></li>
+  {% endfor %}
+  {% for e in open_entries %}
+    <li class="row"><a href="{% if e.order_id %}{% url 'tech-order' e.order_id %}{% else %}{% url 'tech-log' %}?open=1{% endif %}"><strong>{{ e.get_kind_display|tr_in:lang }}</strong>{% if e.order_id %} · #{{ e.order_id }}{% endif %}{% if e.shop %} · {{ e.shop }}{% endif %}<br><small>{{ e.text|truncatechars:90 }} · {{ e.author_name }}</small></a></li>
+  {% endfor %}
+  </ul>
+</section>
+{% endblock %}

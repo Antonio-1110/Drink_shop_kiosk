@@ -1,0 +1,24 @@
+{% extends "technician/base.html" %}{% load tech %}
+{% block content %}
+<form class="filters" method="get"><select name="shop" aria-label="{% t 'Shop' %}" onchange="this.form.submit()">{% for s in shops %}<option value="{{ s.pk }}"{% if s == shop %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select><noscript><button type="submit">{% t "Show" %}</button></noscript></form>
+<ul class="list">
+{% for inv in rows %}
+  <li class="row plain{% if inv.needs_reorder %} warn{% endif %}" id="inv-{{ inv.pk }}"><strong>{{ inv.ingredient }}</strong> · {{ inv.current_stock }} {{ inv.ingredient.unit_of_measure }}
+    {% if inv.needs_reorder %}<span class="pill warn">{% t "low" %}</span>{% endif %}
+    <br><small>{% t "reorder at" %} {{ inv.ingredient.reorder_threshold }}</small>
+    {% if can.stock %}
+    <form method="post" action="{% url 'tech-stock-act' %}" class="inline">{% csrf_token %}<input type="hidden" name="inventory" value="{{ inv.pk }}">
+      <select name="kind" aria-label="{% t 'Change' %}"><option value="restock">{% t "Restocked +" %}</option><option value="waste">{% t "Thrown away −" %}</option><option value="count">{% t "Counted: now" %}</option></select>
+      <input name="amount" inputmode="decimal" required class="short" placeholder="{{ inv.ingredient.unit_of_measure }}" aria-label="{% t 'Amount' %}">
+      <input name="note" placeholder="{% t 'Note (optional)' %}"><button type="submit">{% t "Save" %}</button></form>
+    {% endif %}</li>
+{% empty %}<li class="empty">{% t "No ingredients at this shop." %}</li>{% endfor %}
+</ul>
+<h2>{% t "Recent stock changes" %}</h2>
+<ul class="list">
+{% for m in movements %}
+  <li class="row plain"><strong>{{ m.inventory.ingredient }} {{ m.change|stringformat:"+g" }}</strong> → {{ m.stock_after }} · {{ m.get_reason_display|tr_in:lang }}
+    <br><small>{{ m.created_at|date:"j M H:i" }}{% if m.created_by %} · {{ m.created_by }}{% endif %}{% if m.order_id %} · <a href="{% url 'tech-order' m.order_id %}">#{{ m.order_id }}</a>{% endif %}{% if m.note %} · {{ m.note }}{% endif %}</small></li>
+{% empty %}<li class="empty">{% t "No changes yet." %}</li>{% endfor %}
+</ul>
+{% endblock %}

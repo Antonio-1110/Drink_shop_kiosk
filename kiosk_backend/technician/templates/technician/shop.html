@@ -1,0 +1,90 @@
+{% extends "technician/base.html" %}{% load tech %}
+{% block content %}
+{% with k=s.kiosk %}
+<section class="card summary">
+  {% if not k %}<span class="pill">{% t "No machine set up" %}</span>
+  {% elif s.closed %}<span class="pill bad">{% if s.closed == 'maintenance' %}{% t "Closed for maintenance" %}{% elif s.closed == 'machine_offline' %}{% t "Closed: machine offline" %}{% else %}{% t "Closed: machine not ready" %}{% endif %}</span>
+  {% else %}<span class="pill good">{% t "Selling" %}</span>{% endif %}
+  <dl>
+    <dt>{% t "Address" %}</dt><dd>{{ s.shop.address }}</dd>
+    {% if k %}
+    <dt>{% t "Machine" %}</dt><dd>{{ k.machine_id }} · {{ k.get_operational_status_display|tr_in:lang }}</dd>
+    <dt>{% t "Last check-in" %}</dt><dd>{% if k.last_heartbeat %}{{ k.last_heartbeat|date:"j M H:i:s" }}{% else %}{% t "never" %}{% endif %}</dd>
+    {% if k.module_states %}<dt>{% t "Parts" %}</dt><dd>{% for part, state in k.module_states.items %}<span class="pill{% if part in s.parts_down %} bad{% endif %}">{{ part }}: {{ state }}</span> {% endfor %}</dd>{% endif %}
+    {% endif %}
+  </dl>
+</section>
+
+{% for a in alerts %}<p class="banner bad"><strong>{{ a.get_kind_display|tr_in:lang }}</strong> · {{ a.message }}</p>{% endfor %}
+
+{% if k and can.machine %}
+{% if k.sfa_locked %}
+<section class="card warnbox">
+  <h2>{% t "Dairy lock on" %}</h2>
+  <p>{{ k.sfa_lock_reason }}</p>
+  <p class="hint">{% t "Chilled drinks are off sale. Check the fridge, record a new reading below, then clear the lock." %}</p>
+  <form method="post" action="{% url 'tech-shop-act' s.shop.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="what" value="clear_lock">
+    <input name="note" placeholder="{% t 'What you checked' %}"><button type="submit">{% t "Clear dairy lock" %}</button></form>
+</section>
+{% endif %}
+{% if k.consecutive_failures %}
+<section class="card warnbox">
+  <h2>{% t "Failed drinks in a row" %}: {{ k.consecutive_failures }}</h2>
+  <p class="hint">{% t "The machine stops selling after too many failed drinks. Once you've checked it, let it sell again." %}</p>
+  <form method="post" action="{% url 'tech-shop-act' s.shop.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="what" value="resume">
+    <input name="note" placeholder="{% t 'What you checked' %}"><button type="submit">{% t "Resume selling" %}</button></form>
+</section>
+{% endif %}
+{% endif %}
+{% endwith %}
+
+<section aria-labelledby="lk-h">
+  <h2 id="lk-h">{% t "Pickup lockers" %}</h2>
+  <ul class="list">
+  {% for lk in lockers %}
+    <li class="row plain{% if lk.state == 'OUT_OF_SERVICE' %} bad{% endif %}"><strong>{% t "Locker" %} {{ lk.number }}</strong> · {{ lk.get_state_display|tr_in:lang }}{% if lk.door_open %} · {% t "door open" %}{% endif %}
+      {% if lk.order_id %}<br><small><a href="{% url 'tech-order' lk.order_id %}">#{{ lk.order_id }}</a> {{ lk.order.get_status_display|tr_in:lang }} · {{ lk.loaded_at|date:"H:i" }}</small>{% endif %}
+      {% if lk.note %}<br><small>{{ lk.note }}</small>{% endif %}
+      {% if can.lockers %}
+      <form method="post" action="{% url 'tech-shop-act' s.shop.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="what" value="locker"><input type="hidden" name="locker" value="{{ lk.pk }}">
+        <select name="do" aria-label="{% t 'Locker action' %}">
+          <option value="open">{% t "Open the door" %}</option>
+          {% if lk.state == 'HOLDING' %}<option value="empty">{% t "Emptied it" %}</option>{% endif %}
+          {% if lk.state == 'OUT_OF_SERVICE' %}<option value="back">{% t "Fixed: back in service" %}</option>{% else %}<option value="out">{% t "Take out of service" %}</option>{% endif %}
+        </select><button type="submit">{% t "Do it" %}</button></form>
+      {% endif %}</li>
+  {% empty %}<li class="empty">{% t "This shop hands drinks over without lockers." %}</li>{% endfor %}
+  </ul>
+</section>
+
+<section aria-labelledby="fr-h">
+  <h2 id="fr-h">{% t "Fridge temperatures" %}</h2>
+  <ul class="list">
+  {% for inv in chilled %}
+    <li class="row plain{% if inv.last_temp_c is not None and not inv.temperature_ok %} bad{% endif %}"><strong>{{ inv.ingredient }}</strong> · {% if inv.last_temp_c is not None %}{{ inv.last_temp_c }} °C{% else %}{% t "no reading" %}{% endif %}
+      <small>({% t "safe" %} {% if inv.min_safe_temp_c is not None %}{{ inv.min_safe_temp_c }}{% else %}…{% endif %} – {% if inv.max_safe_temp_c is not None %}{{ inv.max_safe_temp_c }}{% else %}…{% endif %} °C)</small>
+      {% if can.log %}
+      <form method="post" action="{% url 'tech-shop-act' s.shop.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="what" value="temp"><input type="hidden" name="inventory" value="{{ inv.pk }}">
+        <input name="temp" inputmode="decimal" required placeholder="°C" class="short" aria-label="{% t 'Temperature' %}"><input name="note" placeholder="{% t 'Note (optional)' %}"><button type="submit">{% t "Record" %}</button></form>
+      {% endif %}</li>
+  {% empty %}<li class="empty">{% t "No chilled ingredients at this shop." %}</li>{% endfor %}
+  </ul>
+</section>
+
+{% if can.log %}
+<section aria-labelledby="cl-h">
+  <h2 id="cl-h">{% t "Cleaning" %}</h2>
+  <form method="post" action="{% url 'tech-shop-act' s.shop.pk %}" class="stack">{% csrf_token %}<input type="hidden" name="what" value="cleaned">
+    <select name="inventory" aria-label="{% t 'What was cleaned' %}"><option value="">{% t "General cleaning (say what below)" %}</option>
+      {% for inv in lines %}<option value="{{ inv.pk }}">{% t "Line" %}: {{ inv.ingredient }}{% if inv.last_cip_cleaned_at %} ({% t "last" %} {{ inv.last_cip_cleaned_at|date:"j M" }}){% endif %}</option>{% endfor %}</select>
+    <input name="note" placeholder="{% t 'Note' %}"><button type="submit">{% t "Record cleaning" %}</button>
+  </form>
+</section>
+{% endif %}
+
+<section aria-labelledby="sl-h">
+  <h2 id="sl-h">{% t "Recent logbook" %}</h2>
+  {% include "technician/entries.html" with entries=entries %}
+  <p><a href="{% url 'tech-log' %}?shop={{ s.shop.pk }}">{% t "Whole logbook for this shop" %} →</a></p>
+</section>
+{% endblock %}

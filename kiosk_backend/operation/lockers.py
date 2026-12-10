@@ -121,6 +121,37 @@ def staff_open(locker, username):
     return unlock
 
 
+def staff_hand_over(order, username):
+    """Staff open an order's lockers for its customer (e.g. their code won't work). Unlike
+    staff_open, the order becomes COLLECTED once the door has opened, as with the customer's code.
+    Returns the unlock requests; empty when the order isn't READY in a locker."""
+    if order.status != Order.Status.READY:
+        return []
+    expire_stale(order.shop_id)
+    lockers = lockers_of(order)
+    return _open_all(order, lockers, f"{HANDOVER_PREFIX}{username}") if lockers else []
+
+
+# requested_by for a door staff open on the customer's behalf; counts as the customer collecting
+HANDOVER_PREFIX = 'staff-handover:'
+
+
+def mark_empty(lockers):
+    """Staff emptied these compartments: free them for the next order. Returns how many."""
+    return lockers.exclude(state=L.OUT_OF_SERVICE).update(state=L.FREE, order=None, loaded_at=None)
+
+
+def take_out_of_service(lockers, username):
+    return lockers.update(state=L.OUT_OF_SERVICE, note=f"Taken out of service by {username}"[:200])
+
+
+def back_in_service(lockers):
+    """A locker that still lists an order keeps it until it's emptied. Returns how many."""
+    held = lockers.filter(state=L.OUT_OF_SERVICE).exclude(order=None).update(state=L.HOLDING, note='')
+    free = lockers.filter(state=L.OUT_OF_SERVICE, order=None).update(state=L.FREE, note='')
+    return held + free
+
+
 def finish_unlock(unlock, opened, *, actor, reason=''):
     """Records the machine's answer. An opened door for a customer's request collects the order.
     Returns the unlock. Repeating the same answer changes nothing; a door that opened after the
@@ -139,11 +170,15 @@ def finish_unlock(unlock, opened, *, actor, reason=''):
         else:
             logger.error("Locker %s at shop %s didn't open: %s", locker.number, locker.shop_id, reason or "no reason")
     order = unlock.order
-    if opened and order is not None and unlock.requested_by.startswith('pickup:') and \
-            order.status == Order.Status.READY:
-        how = unlock.requested_by.split(':', 1)[1]
+    if opened and order is not None and order.status == Order.Status.READY:
+        if unlock.requested_by.startswith('pickup:'):
+            how = f"with {unlock.requested_by.split(':', 1)[1]}"
+        elif unlock.requested_by.startswith(HANDOVER_PREFIX):
+            how = f"by staff ({unlock.requested_by[len(HANDOVER_PREFIX):]}) for the customer"
+        else:
+            return unlock
         change_status(order, Order.Status.COLLECTED, actor=actor,
-                      reason=f"Locker {locker.number} opened with {how}.", collected_at=timezone.now())
+                      reason=f"Locker {locker.number} opened {how}.", collected_at=timezone.now())
     return unlock
 
 

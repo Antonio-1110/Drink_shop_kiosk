@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     'checkout',
     'rest_framework',
     'operation',
+    'technician',  # staff app for customer service and shop records, at /tech/
 ]
 
 MIDDLEWARE = [

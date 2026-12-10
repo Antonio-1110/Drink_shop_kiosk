@@ -2,7 +2,7 @@
 
 | If you are changing | Open first | Also check |
 |---|---|---|
-| an order status or move | [Order](../objects/orders/order.md), [order-to-cup](../processes/order-to-cup.md) | dashboard sold/awaiting lists; kiosk-app/mobile-app status screens (screens work owns them) |
+| an order status or move | [Order](../objects/orders/order.md), [order-to-cup](../processes/order-to-cup.md) | dashboard sold/awaiting lists; technician app actions (`kiosk_backend/technician/services.py`); kiosk-app/mobile-app status screens (screens work owns them) |
 | a payment method or fee | [PaymentAttempt](../objects/orders/payment-attempt.md) | [business plan assumptions](../../business/CONTEXT.md), [payments doc](../../payments.md) |
 | menu prices or recipes | [Drink](../objects/menu-stock/drink.md) | rerun the [business model](../../business/CONTEXT.md); Nutri-Grade tests |
 | an ingredient field (nutrition, unit, cost) | [Ingredient](../objects/menu-stock/ingredient.md) | Nutri-Grade, designer, machine recipe |

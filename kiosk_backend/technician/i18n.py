@@ -1,0 +1,285 @@
+"""English and 中文 for the technician app, like the kiosk and phone apps. The English text is the
+key; text without a translation shows in English. tests.py checks every string the templates and
+services.py use has a translation."""
+
+LANGS = {'en': 'EN', 'zh': '中文'}
+
+
+def lang_of(request):
+    lang = request.COOKIES.get('tech_lang', '')
+    if lang in LANGS:
+        return lang
+    accept = request.META.get('HTTP_ACCEPT_LANGUAGE', '').lower()
+    return 'zh' if accept.startswith('zh') else 'en'
+
+
+def tr(lang, text):
+    if lang == 'zh':
+        return ZH.get(text, text)
+    return text
+
+
+ZH = {
+    # pages and navigation
+    'Technician': '技术员',
+    'Today': '今日',
+    'Orders': '订单',
+    'Order': '订单',
+    'Stock': '库存',
+    'Menu': '菜单',
+    'Logbook': '日志',
+    'Shops': '门店',
+    'Shop': '门店',
+    'All shops': '全部门店',
+    'No particular shop': '不指定门店',
+    'Find': '查找',
+    'Find an order': '查找订单',
+    'Order number, PIN or payment reference': '订单号、取餐码或付款参考号',
+    'Show': '显示',
+    'Save': '保存',
+    'Kind': '类型',
+    'Status': '状态',
+    'Any status': '任何状态',
+    'Day': '日期',
+    'Everything': '全部',
+    'Open only': '只看未处理',
+    'Note': '备注',
+    'Note (optional)': '备注（可选）',
+    'Why (optional)': '原因（可选）',
+    'Reason (required)': '原因（必填）',
+    'Confirm': '确认',
+    'Do it': '执行',
+    'open': '未处理',
+    'since': '自',
+    'placed': '下单',
+    'never': '从未',
+    'last': '上次',
+    'cups': '杯',
+    'sugar': '糖',
+    'ice': '冰',
+    'low': '偏低',
+    'off sale': '已下架',
+    'door open': '门已开',
+    'no reading': '无读数',
+    'safe': '安全范围',
+    'reorder at': '补货线',
+
+    # today
+    'Needs attention': '需要处理',
+    'Nothing needs you right now.': '目前没有需要处理的事项。',
+    'No shops yet.': '还没有门店。',
+    'No machine set up': '未设置机器',
+    'Selling': '营业中',
+    'Closed for maintenance': '维护中，暂停营业',
+    'Closed: machine offline': '暂停营业：机器离线',
+    'Closed: machine not ready': '暂停营业：机器未就绪',
+    'Dairy lock on': '乳制品锁定中',
+    'Failed drinks': '制作失败',
+    'ready, not collected': '已做好，未取走',
+    'refund to make by hand': '需人工退款',
+
+    # orders
+    "Customers don't give a phone number when they order. Ask for the order number, the 6-digit PIN, "
+    "the payment reference from their banking app, or the time and shop.":
+        '顾客下单时不留电话。请询问订单号、6 位取餐码、银行 App 里的付款参考号，或下单时间和门店。',
+    'No orders found.': '没有找到订单。',
+    'Placed': '下单时间',
+    'Total': '金额',
+    'Customer id': '顾客编号',
+    'Payment reference': '付款参考号',
+    'Locker': '取餐柜',
+    'Remade as': '重做订单',
+    'Pickup code': '取餐码',
+    'Show QR code': '显示二维码',
+    'Pickup QR code': '取餐二维码',
+    'Only read this to the customer who placed the order.': '只告诉下单的顾客本人。',
+    'Drinks': '饮品',
+    'Own drink': '自调饮品',
+    'Help the customer': '协助顾客',
+    'Open their locker': '为顾客打开取餐柜',
+    'Hand over by hand': '人工交付',
+    'The machine opens the locker; the order counts as collected once the door opens.':
+        '机器会打开取餐柜，柜门打开后订单即视为已取。',
+    'Use when the drink was given to the customer another way. Each step is recorded as yours.':
+        '饮品通过其他方式交给顾客时使用。每一步都会记在你名下。',
+    'New pickup code': '新取餐码',
+    'For a customer who lost their PIN or QR code. The old code stops working.':
+        '顾客遗失取餐码或二维码时使用。旧码将失效。',
+    'Make a new code': '生成新码',
+    'Refund': '退款',
+    'A complaint: the full amount goes back to the customer; the order stays collected.':
+        '投诉退款：全额退还顾客，订单仍为已取。',
+    "The drink wasn't made: the full amount goes back to the customer.": '饮品未制作：全额退还顾客。',
+    'Remake for free': '免费重做',
+    'Places a free order with the same drinks. The machine makes it and the customer collects it with a new PIN.':
+        '以相同饮品下一张免费订单。机器制作后，顾客用新取餐码领取。',
+    'Remake': '重做',
+    'Mark as paid': '标记为已付款',
+    'Only after you checked the money arrived (cash, or a transfer you can see).':
+        '确认已收到款项后再使用（现金，或你能看到的转账）。',
+    'How it was paid': '付款方式',
+    'Mark paid': '标记已付款',
+    'Cancel': '取消',
+    'Cancel the order': '取消订单',
+    'Payments': '付款',
+    'No payments.': '没有付款记录。',
+    'How you paid it back': '你如何退款',
+    'Refunded by hand': '已人工退款',
+    'Timeline': '时间线',
+    'How it was resolved': '处理结果',
+    'Resolve': '处理完毕',
+    'Add a note': '添加备注',
+    'What the customer said, what you did': '顾客说了什么，你做了什么',
+    'Save note': '保存备注',
+
+    # shop
+    'Address': '地址',
+    'Machine': '机器',
+    'Last check-in': '最近联络',
+    'Parts': '部件',
+    'Chilled drinks are off sale. Check the fridge, record a new reading below, then clear the lock.':
+        '冷藏饮品已停售。请检查冰箱，在下方记录新读数，然后解除锁定。',
+    'What you checked': '你检查了什么',
+    'Clear dairy lock': '解除乳制品锁定',
+    'Failed drinks in a row': '连续制作失败',
+    "The machine stops selling after too many failed drinks. Once you've checked it, let it sell again.":
+        '连续失败过多时机器会停止售卖。检查后可恢复售卖。',
+    'Resume selling': '恢复售卖',
+    'Pickup lockers': '取餐柜',
+    'Locker action': '取餐柜操作',
+    'Open the door': '打开柜门',
+    'Emptied it': '已清空',
+    'Fixed: back in service': '已修好，恢复使用',
+    'Take out of service': '停用',
+    'This shop hands drinks over without lockers.': '这家店不使用取餐柜，直接交付饮品。',
+    'Fridge temperatures': '冰箱温度',
+    'Temperature': '温度',
+    'Record': '记录',
+    'No chilled ingredients at this shop.': '这家店没有冷藏原料。',
+    'Cleaning': '清洁',
+    'What was cleaned': '清洁了什么',
+    'General cleaning (say what below)': '一般清洁（请在下方说明）',
+    'Line': '管路',
+    'Record cleaning': '记录清洁',
+    'Recent logbook': '最近日志',
+    'Whole logbook for this shop': '这家店的全部日志',
+    'Nothing written yet.': '还没有记录。',
+
+    # stock
+    'Change': '变动',
+    'Restocked +': '补货 +',
+    'Thrown away −': '报废 −',
+    'Counted: now': '盘点：现有',
+    'Amount': '数量',
+    'No ingredients at this shop.': '这家店没有原料。',
+    'Recent stock changes': '最近库存变动',
+    'No changes yet.': '还没有变动。',
+
+    # menu
+    'Prices and whether a drink is on sale, for every shop. Recipes, photos and new drinks are in the admin.':
+        '所有门店的价格与上下架。配方、图片和新饮品请到管理后台。',
+    'Small': '小杯',
+    'Large': '大杯',
+    'On sale': '在售',
+    'No drinks yet.': '还没有饮品。',
+    'Recent menu changes': '最近菜单变动',
+
+    # logbook
+    'Write in the logbook': '写日志',
+    'What happened, what you did': '发生了什么，你做了什么',
+
+    # labels from the models: order status, payment status, logbook kinds, alerts, lockers, stock, menu
+    'Waiting for payment': '待付款',
+    'Paid': '已付款',
+    'Being made': '制作中',
+    'Ready to collect': '待取餐',
+    "Couldn't be made": '制作失败',
+    'Not made, refund needed': '未制作，需退款',
+    'Collected': '已取餐',
+    'Cancelled': '已取消',
+    'Failed': '失败',
+    'Expired': '已过期',
+    'Paid, needs refund': '已付款，需退款',
+    'Refunded': '已退款',
+    'Customer complaint': '顾客投诉',
+    'Incident': '事故',
+    'Fridge temperature check': '冰箱温度检查',
+    'Shop visit': '巡店',
+    'Change made by staff': '员工变更',
+    'Machine stopped checking in': '机器停止联络',
+    'Machine part empty or faulty': '机器部件缺料或故障',
+    'Machine keeps failing drinks': '机器多次制作失败',
+    'Ingredients running low': '原料不足',
+    'Refunds to make by hand': '需人工退款',
+    "Pickup locker didn't open or needs emptying": '取餐柜未打开或需清空',
+    'Empty': '空',
+    'Holding an order': '存放订单中',
+    'Out of service': '停用',
+    'Used by order': '订单使用',
+    'Returned from cancelled order': '取消订单退回',
+    'Restock': '补货',
+    'Waste / expired': '报废/过期',
+    'Stock count adjustment': '盘点调整',
+    'Online': '在线',
+    'Offline': '离线',
+    'Maintenance': '维护',
+    'Milk Tea': '奶茶',
+    'Fruit Tea': '水果茶',
+    'Smoothie': '冰沙',
+    'Coffee': '咖啡',
+    'Others': '其他',
+
+    # messages after an action (services.py)
+    'Enter an amount of 0 or more.': '请输入 0 或以上的数量。',
+    'Enter the temperature in °C.': '请输入温度（°C）。',
+    "Locker {number} is {state}, so that doesn't apply.": '取餐柜 {number} 目前为{state}，无法执行。',
+    'Not enough {names} at the shop to remake it.': '门店的{names}不足，无法重做。',
+    'Nothing changed for {name}.': '{name} 没有变动。',
+    'Only a collected or refunded order can be remade (this one is {status}).':
+        '只有已取餐或已退款的订单可以重做（此订单为{status}）。',
+    "Order {order} can't be refunded now ({status}).": '订单 {order} 现在不能退款（{status}）。',
+    'Order {order} changed meanwhile; look again.': '订单 {order} 已有变化，请重新查看。',
+    "Order {order} couldn't be marked paid: {why}": '订单 {order} 无法标记为已付款：{why}',
+    "Order {order} isn't paid and waiting, so it can't be handed over.": '订单 {order} 未付款或不在等待中，无法交付。',
+    "Order {order} isn't waiting for payment, so it can't be cancelled.": '订单 {order} 不在待付款状态，无法取消。',
+    "Order {order} isn't waiting for payment.": '订单 {order} 不在待付款状态。',
+    "Order {order} isn't waiting for pickup.": '订单 {order} 不在待取餐状态。',
+    'Prices must be between 0 and 100.': '价格须在 0 到 100 之间。',
+    'Say how it was resolved.': '请说明处理结果。',
+    'Say what was cleaned.': '请说明清洁了什么。',
+    'Say why the order is refunded.': '请说明退款原因。',
+    'Say why the order is remade.': '请说明重做原因。',
+    'Still outside the safe range: {names}. Record a new reading first.': '仍超出安全范围：{names}。请先记录新读数。',
+    "That entry isn't open.": '这条记录不是未处理状态。',
+    "That payment doesn't need a refund.": '这笔付款不需要退款。',
+    "The dairy lock isn't on.": '乳制品锁定未开启。',
+    "The machine isn't paused for failed drinks.": '机器没有因制作失败而暂停。',
+    'There is only {level} of {name}.': '{name} 只剩 {level}。',
+    'Unknown change.': '未知操作。',
+    'Write the note first.': '请先填写备注。',
+    '{name} at {temp} °C is outside its safe range: dairy drinks are locked.': '{name} 为 {temp} °C，超出安全范围：乳制品饮品已锁定。',
+    '{name} is already at {level}.': '{name} 已经是 {level}。',
+    'Asked the machine to open locker {numbers}. The order is collected once it opens.':
+        '已请机器打开取餐柜 {numbers}。柜门打开后订单即为已取。',
+    'Cleaning recorded.': '清洁已记录。',
+    'Dairy lock cleared; chilled drinks are on sale again.': '已解除乳制品锁定，冷藏饮品恢复售卖。',
+    'Locker {numbers} opened; order {order} collected.': '取餐柜 {numbers} 已打开，订单 {order} 已取。',
+    'Locker {number}: done.': '取餐柜 {number}：已完成。',
+    'Marked as resolved.': '已标记为处理完毕。',
+    'New PIN for order {order}: {pin}. The old code no longer works.': '订单 {order} 的新取餐码：{pin}。旧码已失效。',
+    'Note saved.': '备注已保存。',
+    'Order {new} placed to remake order {order}. Give the customer PIN {pin}.':
+        '已下单 {new} 重做订单 {order}。请把取餐码 {pin} 告诉顾客。',
+    'Order {order} cancelled and its stock returned.': '订单 {order} 已取消，库存已退回。',
+    'Order {order} marked as collected.': '订单 {order} 已标记为已取餐。',
+    'Order {order} marked as paid.': '订单 {order} 已标记为已付款。',
+    'Order {order} refunded.': '订单 {order} 已退款。',
+    'Payment for order {order} marked as refunded.': '订单 {order} 的付款已标记为已退款。',
+    "Refund recorded for order {order}. The payment method couldn't refund it by itself: "
+    "pay the customer back by hand, then press 'Refunded by hand'.":
+        '订单 {order} 的退款已记录。该付款方式无法自动退款：请人工退款给顾客，然后点击「已人工退款」。',
+    'The machine can take orders again.': '机器可以再次接单。',
+    '{name} updated.': '{name} 已更新。',
+    '{name}: {delta:+} {unit}, now {level}.': '{name}：{delta:+} {unit}，现有 {level}。',
+    '{name}: {temp} °C recorded.': '{name}：已记录 {temp} °C。',
+}

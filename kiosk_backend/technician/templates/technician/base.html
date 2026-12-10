@@ -1,0 +1,34 @@
+{% load static tech %}<!doctype html>
+<html lang="{% if lang == 'zh' %}zh-Hans{% else %}en{% endif %}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5c4d">
+<meta name="robots" content="noindex">
+<title>{{ title }} · {% t "Technician" %}</title>
+<link rel="stylesheet" href="{% static 'technician/tech.css' %}">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="{% url 'tech-home' %}">{% t "Technician" %}</a>
+  <div class="top-right">
+    <nav class="langs" aria-label="Language">
+      {% for code, name in langs.items %}<a href="{% url 'tech-lang' code %}?next={{ request.get_full_path|urlencode }}"{% if code == lang %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}
+    </nav>
+    <span class="who">{{ request.user.get_username }}</span>
+  </div>
+</header>
+<main>
+  <h1>{% block heading %}{{ title }}{% endblock %}</h1>
+  {% if messages %}<ul class="messages" role="status">{% for m in messages %}<li class="msg-{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<nav class="tabs" aria-label="Sections">
+  <a href="{% url 'tech-home' %}"{% if request.resolver_match.url_name == 'tech-home' or request.resolver_match.url_name == 'tech-shop' %} aria-current="page"{% endif %}><span aria-hidden="true">◉</span>{% t "Today" %}</a>
+  <a href="{% url 'tech-orders' %}"{% if request.resolver_match.url_name == 'tech-orders' or request.resolver_match.url_name == 'tech-order' %} aria-current="page"{% endif %}><span aria-hidden="true">⌕</span>{% t "Orders" %}</a>
+  <a href="{% url 'tech-stock' %}"{% if request.resolver_match.url_name == 'tech-stock' %} aria-current="page"{% endif %}><span aria-hidden="true">▤</span>{% t "Stock" %}</a>
+  <a href="{% url 'tech-menu' %}"{% if request.resolver_match.url_name == 'tech-menu' %} aria-current="page"{% endif %}><span aria-hidden="true">☰</span>{% t "Menu" %}</a>
+  <a href="{% url 'tech-log' %}"{% if request.resolver_match.url_name == 'tech-log' %} aria-current="page"{% endif %}><span aria-hidden="true">✎</span>{% t "Logbook" %}</a>
+</nav>
+</body>
+</html>

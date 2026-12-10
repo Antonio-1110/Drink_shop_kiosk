@@ -104,23 +104,17 @@ class LockerAdmin(admin.ModelAdmin):
 
     @admin.action(description="Emptied: free the locker for the next order")
     def mark_empty(self, request, queryset):
-        count = queryset.exclude(state=Locker.State.OUT_OF_SERVICE).update(
-            state=Locker.State.FREE, order=None, loaded_at=None)
+        count = lockers.mark_empty(queryset)
         self.message_user(request, f"{count} locker(s) free.")
 
     @admin.action(description="Take out of service")
     def out_of_service(self, request, queryset):
-        count = queryset.update(state=Locker.State.OUT_OF_SERVICE,
-                                note=f"Taken out of service by {request.user.get_username()}"[:200])
+        count = lockers.take_out_of_service(queryset, request.user.get_username())
         self.message_user(request, f"{count} locker(s) out of service.")
 
     @admin.action(description="Fixed: back in service")
     def back_in_service(self, request, queryset):
-        # a locker that still lists an order keeps it until it's emptied
-        held = queryset.filter(state=Locker.State.OUT_OF_SERVICE).exclude(order=None).update(
-            state=Locker.State.HOLDING, note='')
-        free = queryset.filter(state=Locker.State.OUT_OF_SERVICE, order=None).update(state=Locker.State.FREE, note='')
-        self.message_user(request, f"{held + free} locker(s) back in service.")
+        self.message_user(request, f"{lockers.back_in_service(queryset)} locker(s) back in service.")
 
 
 @admin.register(LockerUnlock)

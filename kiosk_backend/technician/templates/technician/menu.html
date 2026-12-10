@@ -1,0 +1,18 @@
+{% extends "technician/base.html" %}{% load tech %}
+{% block content %}
+<p class="hint">{% t "Prices and whether a drink is on sale, for every shop. Recipes, photos and new drinks are in the admin." %}</p>
+<ul class="list">
+{% for d in drinks %}
+  <li class="row plain{% if not d.is_active %} off{% endif %}" id="drink-{{ d.pk }}"><strong>{{ d.name }}</strong> · {{ d.get_category_display|tr_in:lang }}{% if not d.is_active %} <span class="pill">{% t "off sale" %}</span>{% endif %}
+    {% if can.menu %}
+    <form method="post" action="{% url 'tech-menu-act' %}" class="inline">{% csrf_token %}<input type="hidden" name="drink" value="{{ d.pk }}">
+      <label>{% t "Small" %} $<input name="s_price" value="{{ d.s_price }}" inputmode="decimal" class="short" required></label>
+      <label>{% t "Large" %} $<input name="l_price" value="{{ d.l_price }}" inputmode="decimal" class="short" required></label>
+      <label class="check"><input type="checkbox" name="is_active"{% if d.is_active %} checked{% endif %}> {% t "On sale" %}</label>
+      <input name="note" placeholder="{% t 'Why (optional)' %}"><button type="submit">{% t "Save" %}</button></form>
+    {% else %}<br><small>{% t "Small" %} ${{ d.s_price }} · {% t "Large" %} ${{ d.l_price }}</small>{% endif %}</li>
+{% empty %}<li class="empty">{% t "No drinks yet." %}</li>{% endfor %}
+</ul>
+<h2>{% t "Recent menu changes" %}</h2>
+{% include "technician/entries.html" with entries=changes %}
+{% endblock %}

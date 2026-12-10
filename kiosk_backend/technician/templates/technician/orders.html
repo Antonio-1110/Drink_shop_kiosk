@@ -1,0 +1,21 @@
+{% extends "technician/base.html" %}{% load tech %}
+{% block content %}
+<form class="filters" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="{% t 'Order number, PIN or payment reference' %}" aria-label="{% t 'Find an order' %}">
+  <div class="filter-row">
+    <select name="shop" aria-label="{% t 'Shop' %}"><option value="">{% t "All shops" %}</option>{% for s in shops %}<option value="{{ s.pk }}"{% if shop_id == s.pk|stringformat:"d" %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
+    <select name="status" aria-label="{% t 'Status' %}"><option value="">{% t "Any status" %}</option>{% for v, label in statuses %}<option value="{{ v }}"{% if v == status %} selected{% endif %}>{{ label|tr_in:lang }}</option>{% endfor %}</select>
+    <input type="date" name="day" value="{{ day }}" aria-label="{% t 'Day' %}">
+  </div>
+  <button type="submit">{% t "Find" %}</button>
+</form>
+<p class="hint">{% t "Customers don't give a phone number when they order. Ask for the order number, the 6-digit PIN, the payment reference from their banking app, or the time and shop." %}</p>
+<ul class="list">
+{% for o in results %}
+  <li class="row"><a href="{% url 'tech-order' o.pk %}">
+    <strong>#{{ o.pk }}</strong> <span class="status s-{{ o.status|lower }}">{{ o.get_status_display|tr_in:lang }}</span>
+    <br><small>{{ o.shop }} · {{ o.time|date:"j M H:i" }} · {{ o.item_quantity }} {% t "cups" %} · ${{ o.revenue }}</small>
+  </a></li>
+{% empty %}<li class="empty">{% t "No orders found." %}</li>{% endfor %}
+</ul>
+{% endblock %}
