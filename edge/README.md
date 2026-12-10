@@ -6,8 +6,9 @@ What it does, in a loop:
 
 1. **Checks in** with the backend every minute with each module's state (`ok`, `low`, `empty`, `fault`). If check-ins stop, the backend closes the shop.
 2. **Reads the fridge probes** every minute and sends the readings. A reading out of range, or a probe silent for 5 minutes, turns on the dairy lock here and at the backend. Only staff can clear it (untick **SFA locked** in `/admin`); the edge follows once the fridge is cold again.
-3. **Takes paid orders** from the backend's work queue, makes each cup (cup drop, ice, toppings, liquids, seal, pickup slot), and reports READY, or FAILED with the reason so the order can be refunded. A failed cup goes to waste and is tried once more with a new cup, unless retrying can't help (no cups left).
-4. **Serves the kiosk screen** on port 8080: the built UI from `kiosk-app/dist`, `/api/...` forwarded to the backend, and `GET /edge/status` (online, dairy lock, module states) for showing "temporarily closed".
+3. **Takes paid orders** from the backend's work queue, makes each cup (cup drop, ice, toppings, liquids, seal, pickup locker), and reports READY with the locker number, or FAILED with the reason so the order can be refunded. A failed cup goes to waste and is tried once more with a new cup, unless retrying can't help (no cups left).
+4. **Opens pickup lockers.** Every second (its own thread, so nobody waits for a drink to finish) it asks the backend which locker doors customers are waiting at after typing their PIN or scanning their QR code, opens them, reports OPENED or FAILED, and reports each door when it closes again with whether the locker is empty. The order becomes COLLECTED once its door opened.
+5. **Serves the kiosk screen** on port 8080: the built UI from `kiosk-app/dist`, the pickup station screen at `/pickup`, `/api/...` forwarded to the backend, and `GET /edge/status` (online, dairy lock, module states, open lockers) for showing "temporarily closed".
 
 When the backend can't be reached it finishes the drink in hand, keeps reading temperatures, and keeps every report in `edge-data/outbox.json` until the backend is back. If the edge stops in the middle of a drink, that order is reported FAILED when it starts again.
 
@@ -36,7 +37,7 @@ Once a kiosk has a key, its shop only takes orders while the edge service is che
 | `EDGE_HOST`, `EDGE_PORT` | `127.0.0.1`, `8080` | the screen's server |
 | `EDGE_HEARTBEAT_SECONDS`, `EDGE_TEMPS_SECONDS`, `EDGE_POLL_SECONDS` | 60, 60, 3 | timings |
 
-Simulator faults: `warm-fridge` (dairy lock), `probe-silent` (lock after 5 minutes), `out-of-cups` (every drink fails, no retry), `seal-jam` (each drink retried once, then fails).
+Simulator faults: `warm-fridge` (dairy lock), `probe-silent` (lock after 5 minutes), `out-of-cups` (every drink fails, no retry), `seal-jam` (each drink retried once, then fails), `locker-jam` (locker doors don't open), `cup-left` (customers close the door without taking the cup). The simulator has 6 lockers holding 2 cups each; a pretend customer keeps an opened door open for `EDGE_DOOR_SECONDS` (8) and then closes it.
 
 ## Plugging in real hardware
 
@@ -66,7 +67,7 @@ These use the simulator and a pretend backend. `kiosk_backend/operation/test_edg
 
 ## Not built yet
 
-- Pickup: opening the right slot when a customer scans, and the cup-taken sensor (the backend marks COLLECTED; the machine confirm isn't built).
+- A real locker driver (latch relays, door switches, a cup-present sensor per compartment): `PickupSlots.unlock`, `door_open`, `is_empty` are the interface; only the simulator implements them.
 - Stock sensor levels, clean-in-place and waste reports (no backend API yet).
 - Hiding single drinks when one ingredient or optional module (ice, toppings) is out. While cups, sealer, pickup or liquids are empty or faulty the edge takes no orders and the backend closes the shop, so paid orders wait for the refill.
 - Start-up self-test and the daily routine from the hardware spec.

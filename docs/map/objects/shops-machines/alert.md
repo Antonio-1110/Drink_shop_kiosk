@@ -17,7 +17,7 @@ Staff are not on site, so the jobs raise, email, remind and clear alerts themsel
 
 ## Shape
 
-- Kinds: MACHINE_OFFLINE, MACHINE_NOT_READY, MACHINE_FAILING, DAIRY_LOCK, LOW_STOCK, REFUND_BY_HAND: `kiosk_backend/operation/models.py:57`
+- Kinds: MACHINE_OFFLINE, MACHINE_NOT_READY, MACHINE_FAILING, DAIRY_LOCK, LOW_STOCK, REFUND_BY_HAND, LOCKER_PROBLEM: `kiosk_backend/operation/models.py:57`
 - Raised/cleared: `sync_alerts` `kiosk_backend/operation/alerts.py:81`; emails `kiosk_backend/operation/alerts.py:114`
 
 ## Connected to

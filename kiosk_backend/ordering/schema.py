@@ -71,6 +71,24 @@ DesignerOptions = inline_serializer('DesignerOptions', {
         'exclude_from_grade': serializers.BooleanField()}, many=True),
 })
 
+_unlock_fields = {
+    'id': serializers.UUIDField(),
+    'locker': serializers.IntegerField(help_text="The number on the locker door."),
+    'status': serializers.ChoiceField(choices=['PENDING', 'OPENED', 'FAILED']),
+    'order': serializers.IntegerField(allow_null=True),
+    'reason': serializers.CharField(help_text="Why it didn't open (FAILED only)."),
+}
+LockerUnlock = inline_serializer('LockerUnlock', _unlock_fields)
+
+
+PickupReply = inline_serializer('PickupReply', {
+    'id': serializers.IntegerField(),
+    'status': serializers.CharField(help_text="READY while a locker door is opening, then COLLECTED."),
+    'items': serializers.ListField(child=serializers.DictField()),
+    'unlocks': inline_serializer('PickupUnlock', _unlock_fields, many=True),
+    'reopened': serializers.BooleanField(help_text="The code opened the locker again after collecting."),
+})
+
 PickupFailed = inline_serializer('PickupFailed', {
     'error': serializers.CharField(),
     'reason': serializers.ChoiceField(choices=['not_found', 'not_paid', 'preparing', 'failed', 'refunding',
@@ -82,7 +100,10 @@ ProgressRequest = inline_serializer('ProgressRequest', {
                                       help_text="PREPARING when the machine starts (or retries) the drink, READY "
                                                 "when it can be collected, FAILED if it couldn't be made."),
     'reason': serializers.CharField(required=False, help_text="What went wrong, for FAILED (shown to staff)."),
+    'lockers': serializers.ListField(child=serializers.IntegerField(), required=False,
+                                     help_text="With READY: the pickup locker number(s) the cups are in."),
 })
+
 
 ProgressReply = inline_serializer('ProgressReply', {
     'id': serializers.IntegerField(), 'status': serializers.CharField(),

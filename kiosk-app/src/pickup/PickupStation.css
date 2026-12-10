@@ -1,0 +1,316 @@
+/* The pickup station beside the locker wall. Same palette and keypad as the kiosk's Collect page
+   (CollectPage.css), laid out for a screen that only does pickup. */
+
+.pickup-station {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--milk);
+}
+
+.pickup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 36px;
+  background: var(--latte);
+  border-bottom: 1px solid var(--line);
+}
+
+.pickup-header .brand {
+  padding: 0;
+}
+
+.pickup-tag {
+  margin-left: 10px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--tea-soft);
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--tea);
+}
+
+.pickup-header .lang-switch {
+  margin: 0;
+  min-width: 220px;
+}
+
+.pickup-main {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  padding: 36px 32px 48px;
+}
+
+.pickup-start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  max-width: 1080px;
+}
+
+.pickup-start > h1 {
+  font-size: 46px;
+  margin: 0 0 6px;
+}
+
+.pickup-ways {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 24px;
+  align-items: stretch;
+  width: 100%;
+  margin-top: 24px;
+}
+
+.pickup-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 24px 32px;
+  border-radius: 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.pickup-card h2 {
+  margin: 0 0 18px;
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.pickup-card .collect-pin {
+  margin: 0 0 24px;
+}
+
+.pickup-or {
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.pickup-or span {
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--latte);
+  border: 1px solid var(--line);
+}
+
+/* camera preview with corner marks to aim the phone at */
+.camera-box {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  aspect-ratio: 1;
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--tea-deep);
+}
+
+.camera-box video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* a front camera feels natural mirrored */
+  transform: scaleX(-1);
+}
+
+.camera-off video,
+.camera-starting video {
+  visibility: hidden;
+}
+
+.camera-frame {
+  position: absolute;
+  inset: 18%;
+}
+
+.camera-frame i {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border: 5px solid var(--milk);
+  opacity: 0.9;
+}
+
+.camera-frame i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 14px; }
+.camera-frame i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 14px; }
+.camera-frame i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 14px; }
+.camera-frame i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 14px; }
+
+.camera-on .camera-frame i {
+  animation: camera-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes camera-pulse {
+  50% { opacity: 0.45; }
+}
+
+.camera-note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 14px 18px;
+  font-size: 16px;
+  color: var(--milk);
+  background: rgba(10, 68, 57, 0.85);
+}
+
+/* after a code: the locker wall and what to do */
+.pickup-result {
+  display: grid;
+  grid-template-columns: minmax(320px, 460px) minmax(300px, 480px);
+  gap: 48px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.pickup-message h1 {
+  font-size: 46px;
+  margin: 6px 0 12px;
+  line-height: 1.15;
+}
+
+.pickup-message p {
+  font-size: 20px;
+  color: var(--muted);
+  margin: 0 0 28px;
+}
+
+.pickup-failed .pickup-message h1 {
+  color: var(--error-ink);
+}
+
+.pickup-result-simple {
+  display: flex;
+  justify-content: center;
+  text-align: center;
+}
+
+.locker-wall {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding: 16px;
+  border-radius: 24px;
+  background: #d9cfc1;
+  box-shadow: inset 0 2px 6px rgba(43, 35, 32, 0.15);
+  perspective: 900px;
+}
+
+.locker-door {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: 10px;
+}
+
+.locker-inside {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: #4a3f39;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 14%;
+}
+
+/* a sealed cup waiting inside */
+.locker-cup {
+  width: 38%;
+  height: 52%;
+  border-radius: 4px 4px 12px 12px;
+  background: linear-gradient(to bottom, var(--milk) 0 10%, #c99a6b 10% 100%);
+  clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%);
+}
+
+.locker-panel {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transform-origin: left center;
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.3s;
+  backface-visibility: hidden;
+}
+
+.locker-number {
+  font-family: var(--serif);
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.locker-light {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.locker-door.mine .locker-panel {
+  border: 2px solid var(--tea);
+  box-shadow: 0 0 0 4px var(--tea-soft);
+}
+
+.locker-door.mine .locker-number {
+  color: var(--tea);
+}
+
+.locker-door.mine.opening .locker-light {
+  background: var(--amber);
+  animation: camera-pulse 0.8s ease-in-out infinite;
+}
+
+.locker-door.mine.open .locker-panel {
+  transform: rotateY(-105deg);
+}
+
+.locker-door.mine.failed .locker-panel {
+  border-color: var(--error-ink);
+  box-shadow: 0 0 0 4px var(--error-bg);
+}
+
+.locker-door.mine.failed .locker-light {
+  background: var(--error-ink);
+}
+
+@media (max-width: 900px) {
+  .pickup-ways,
+  .pickup-result {
+    grid-template-columns: 1fr;
+  }
+
+  .pickup-or {
+    justify-content: center;
+  }
+
+  .pickup-message {
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .locker-panel { transition: none; }
+  .camera-on .camera-frame i,
+  .locker-door.mine.opening .locker-light { animation: none; }
+}

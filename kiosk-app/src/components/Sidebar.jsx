@@ -4,7 +4,7 @@ import { BRAND_NAME, CATEGORIES } from '../menu';
 import { LANGUAGES, useLanguage, useT } from '../i18n';
 
 // the brand mark until the shop has a logo: a single tea leaf
-function LeafMark() {
+export function LeafMark() {
     return (
         <svg viewBox="0 0 32 32" className="brand-mark" aria-hidden="true">
             <path d="M6 26C6 13 14 6 27 5c0 13-7 21-20 21z" fill="currentColor" />
@@ -14,7 +14,7 @@ function LeafMark() {
 }
 
 // English / 中文, each written in its own language so a customer finds theirs at a glance
-function LanguageSwitch() {
+export function LanguageSwitch() {
     const t = useT();
     const { lang, setLang } = useLanguage();
     return (

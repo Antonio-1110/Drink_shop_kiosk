@@ -8,7 +8,11 @@
 - next-order: the machine asks for the next paid order to make and gets the recipe in each
   ingredient's unit (mL, g). Taking it moves the order to PREPARING, so two machines can't make it.
 
-The machine then reports READY or FAILED on POST /ordering/orders/<id>/progress/.
+The machine then reports READY (with the pickup locker it used) or FAILED on
+POST /ordering/orders/<id>/progress/.
+
+- lockers: the machine asks which locker doors customers are waiting to have opened, opens them,
+  and reports each result and, once a door closes, whether the compartment is empty (lockers.py).
 """
 import logging
 from decimal import Decimal, InvalidOperation
@@ -26,7 +30,8 @@ from ordering.status import change_status
 from ordering.utils import menu_needs
 from .availability import closed_reason, heartbeat_fresh, locked_ingredient_ids, machine_failing, modules_down
 from .kiosk_auth import IsKiosk, KioskKeyAuthentication
-from .models import Ingredient, Inventory, Kiosk
+from . import lockers
+from .models import Ingredient, Inventory, Kiosk, Locker, LockerUnlock
 
 logger = logging.getLogger(__name__)
 
@@ -202,6 +207,84 @@ def next_order(request):
             continue
         return Response({'id': order.pk, 'status': order.status, 'items': items})
     return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+_LockerRow = inline_serializer('MachineLocker', {
+    'number': serializers.IntegerField(), 'state': serializers.CharField(),
+    'order': serializers.IntegerField(allow_null=True), 'door_open': serializers.BooleanField()}, many=True)
+
+
+@extend_schema(
+    summary="Locker doors to open (kiosk edge service only)",
+    description="Ask every second or two. `unlocks` lists the doors customers are waiting at, oldest first: open "
+                "each and report it on /operation/machine/lockers/unlocks/{id}/. Requests older than "
+                "LOCKER_UNLOCK_TIMEOUT_SECONDS are dropped (the customer was told it failed). `lockers` is the "
+                "backend's view of every compartment, to compare with what the machine senses.",
+    responses={200: inline_serializer('MachineLockers', {
+        'unlocks': inline_serializer('MachineUnlock', {
+            'id': serializers.UUIDField(), 'locker': serializers.IntegerField(),
+            'order': serializers.IntegerField(allow_null=True)}, many=True),
+        'lockers': _LockerRow})})
+@machine_view('GET')
+def lockers_to_open(request):
+    kiosk = request.auth
+    lockers.expire_stale(kiosk.shop_id)
+    pending = (LockerUnlock.objects.filter(locker__shop_id=kiosk.shop_id, status=LockerUnlock.Status.PENDING)
+               .select_related('locker').order_by('requested_at'))
+    return Response({
+        'unlocks': [{'id': str(u.id), 'locker': u.locker.number, 'order': u.order_id} for u in pending],
+        'lockers': [{'number': lk.number, 'state': lk.state, 'order': lk.order_id, 'door_open': lk.door_open}
+                    for lk in Locker.objects.filter(shop_id=kiosk.shop_id)],
+    })
+
+
+@extend_schema(
+    summary="Report whether a locker door opened (kiosk edge service only)",
+    description="OPENED once the door is open (a customer's order then becomes COLLECTED), or FAILED with a "
+                "reason (the customer is told and staff are alerted). Repeating a report is harmless.",
+    request=inline_serializer('UnlockResult', {
+        'status': serializers.ChoiceField(choices=['OPENED', 'FAILED']),
+        'reason': serializers.CharField(required=False)}),
+    responses={200: inline_serializer('UnlockResultReply', {'id': serializers.UUIDField(),
+                                                            'status': serializers.CharField()}),
+               400: OpenApiResponse(), 404: OpenApiResponse()})
+@machine_view('POST')
+def unlock_result(request, unlock_id):
+    kiosk = request.auth
+    to = request.data.get('status')
+    if to not in (LockerUnlock.Status.OPENED, LockerUnlock.Status.FAILED):
+        return Response({'error': "status must be OPENED or FAILED."}, status=status.HTTP_400_BAD_REQUEST)
+    unlock = LockerUnlock.objects.filter(pk=unlock_id, locker__shop_id=kiosk.shop_id).first()
+    if unlock is None:
+        return Response({'error': "No such locker request at this kiosk's shop."}, status=status.HTTP_404_NOT_FOUND)
+    unlock = lockers.finish_unlock(unlock, to == LockerUnlock.Status.OPENED, actor=f"machine:{kiosk.machine_id}",
+                                   reason=str(request.data.get('reason') or ''))
+    return Response({'id': str(unlock.id), 'status': unlock.status})
+
+
+@extend_schema(
+    summary="Report a locker door's state (kiosk edge service only)",
+    description="Send when a door opens or closes. With the door closed, `empty` says whether the compartment "
+                "is empty: empty frees the locker for the next order; a cup still inside keeps it (the customer "
+                "can open it again for LOCKER_REOPEN_MINUTES, then staff are alerted). `fault` takes the "
+                "locker out of service until staff put it back in the admin.",
+    request=inline_serializer('LockerDoor', {
+        'door_open': serializers.BooleanField(), 'empty': serializers.BooleanField(required=False, allow_null=True),
+        'fault': serializers.CharField(required=False)}),
+    responses={200: _LockerRow.child, 400: OpenApiResponse()})
+@machine_view('POST')
+def locker_door(request, number):
+    kiosk = request.auth
+    door_open, empty = request.data.get('door_open'), request.data.get('empty')
+    if not isinstance(door_open, bool) or empty not in (None, True, False):
+        return Response({'error': "Send door_open (true/false) and, once closed, empty (true/false)."},
+                        status=status.HTTP_400_BAD_REQUEST)
+    if not 0 < number < 1000:
+        return Response({'error': "Locker numbers go from 1 to 999."}, status=status.HTTP_400_BAD_REQUEST)
+    locker, _ = Locker.objects.get_or_create(shop_id=kiosk.shop_id, number=number)
+    lockers.door_report(locker, door_open=door_open, empty=empty, fault=str(request.data.get('fault') or ''))
+    return Response({'number': locker.number, 'state': locker.state, 'order': locker.order_id,
+                     'door_open': locker.door_open})
 
 
 def mark_silent_machines_offline(now=None):

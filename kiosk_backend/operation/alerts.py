@@ -12,6 +12,7 @@ alerts that cleared. Open alerts are listed in the admin under Alerts.
 - The dairy lock is on: someone has to check the fridge and clear it.
 - Ingredients at or below their reorder threshold.
 - Refunds the payment method couldn't make (PayNow by hand, gateway errors).
+- Pickup lockers: a door that didn't open, a locker out of service, a cup left behind (lockers.py).
 """
 import logging
 from collections import defaultdict
@@ -24,6 +25,7 @@ from django.db.models import F
 from django.utils import timezone
 
 from checkout.models import PaymentAttempt
+from . import lockers
 from .availability import machine_failing, modules_down
 from .models import Alert, Inventory, Kiosk, Shop
 
@@ -75,6 +77,8 @@ def current_problems(now):
         found[K.REFUND_BY_HAND, shop_id] = (
             f"{len(attempts)} payment(s) totalling S${total} couldn't be refunded automatically "
             f"(orders {orders}). Refund them, then mark them refunded under Payment attempts.")
+    for shop_id, items in lockers.problems(now).items():
+        found[K.LOCKER_PROBLEM, shop_id] = ("Pickup lockers: " + "; ".join(items) + ".")[:500]
     return found
 
 

@@ -253,6 +253,13 @@ REQUIRE_ORDER_TOKEN = os.environ.get('REQUIRE_ORDER_TOKEN', '').lower() in ('1',
 # Failed pickup PIN/QR attempts per shop per minute, from all addresses together, on top of the
 # per-address pickup limit: guessing a PIN from many addresses is just as slow.
 PICKUP_FAILURES_PER_SHOP_PER_MINUTE = int(os.environ.get('PICKUP_FAILURES_PER_SHOP_PER_MINUTE', '20'))
+# Pickup lockers (operation/lockers.py): the machine must answer a request to open a door within
+# LOCKER_UNLOCK_TIMEOUT_SECONDS or it counts as failed (the customer is told and can try again); a
+# customer whose door closed with a cup still inside may open it again for LOCKER_REOPEN_MINUTES;
+# doors that didn't open in the last LOCKER_ALERT_WINDOW_MINUTES are in the staff alerts.
+LOCKER_UNLOCK_TIMEOUT_SECONDS = int(os.environ.get('LOCKER_UNLOCK_TIMEOUT_SECONDS', '20'))
+LOCKER_REOPEN_MINUTES = int(os.environ.get('LOCKER_REOPEN_MINUTES', '10'))
+LOCKER_ALERT_WINDOW_MINUTES = int(os.environ.get('LOCKER_ALERT_WINDOW_MINUTES', '30'))
 # the most drinks one order (or one cart check) may have
 ORDER_MAX_ITEMS = int(os.environ.get('ORDER_MAX_ITEMS', '20'))
 # An unpaid order's ingredients stay held while its payment is open. Each method sets how long
@@ -326,7 +333,9 @@ REST_FRAMEWORK = {
     # pickup PIN attempts per machine (by IP), so 6-digit PINs can't be guessed
     'DEFAULT_THROTTLE_RATES': {'pickup': os.environ.get('PICKUP_ATTEMPTS_PER_MINUTE', '10') + '/min',
                                # orders placed per device (by IP), so nobody can hold all the stock with fake orders
-                               'orders': os.environ.get('ORDERS_PER_MINUTE', '20') + '/min'},
+                               'orders': os.environ.get('ORDERS_PER_MINUTE', '20') + '/min',
+                               # the pickup screen checking whether a locker door opened yet
+                               'pickup_status': os.environ.get('PICKUP_STATUS_CHECKS_PER_MINUTE', '120') + '/min'},
 }
 
 # API contract: served at /api/schema/ (browse it at /api/docs/) and committed as openapi.yaml

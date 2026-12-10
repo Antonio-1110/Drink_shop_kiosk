@@ -8,6 +8,7 @@
 | an ingredient field (nutrition, unit, cost) | [Ingredient](../objects/menu-stock/ingredient.md) | Nutri-Grade, designer, machine recipe |
 | stock rules | [Inventory](../objects/menu-stock/inventory.md), [StockHold](../objects/orders/stock-hold.md) | late-payment path |
 | the machine API | [Shop + Kiosk](../objects/shops-machines/shop-kiosk.md) | `edge/edge_service/backend.py`, `simulate_machine` |
+| pickup lockers or the pickup screen | [Locker](../objects/shops-machines/locker.md), [order-to-cup](../processes/order-to-cup.md) | edge `check_lockers`, `kiosk-app/src/pickup/`, `/pickup` route in `edge/edge_service/server.py` |
 | alerts or recovery timing | [background-jobs](../processes/background-jobs.md), [Alert](../objects/shops-machines/alert.md) | Docker worker |
 | equipment choices | [hardware spec](../../hardware-spec.md) | business plan capex and power lines |
 

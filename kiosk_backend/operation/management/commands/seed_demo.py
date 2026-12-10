@@ -1,7 +1,7 @@
 from decimal import Decimal
 from django.core.management.base import BaseCommand
 from django.db import transaction
-from operation.models import Shop, Ingredient, Inventory, Drink, DrinkIngredient, DesignerConfig
+from operation.models import Shop, Ingredient, Inventory, Drink, DrinkIngredient, DesignerConfig, Locker
 
 # Demo menu for local development. Safe to run again: it tops stock back up to these levels
 # and leaves anything you added yourself alone.
@@ -56,6 +56,9 @@ DRINKS = [  # name, category, small price, large price, description, recipe
 ]
 
 
+DEMO_LOCKERS = 6
+
+
 class Command(BaseCommand):
     help = "Load demo shops, ingredients, stock and drinks for local development."
 
@@ -65,6 +68,9 @@ class Command(BaseCommand):
         for name, address, shop_type in SHOPS:
             shop, _ = Shop.objects.get_or_create(name=name, defaults={"address": address, "shop_type": shop_type})
             shops.append(shop)
+            # six pickup lockers, like the edge simulator's; the machine adds any others it reports
+            for number in range(1, DEMO_LOCKERS + 1):
+                Locker.objects.get_or_create(shop=shop, number=number)
 
         ingredients = {}
         for name, unit, stock, code, kind, category, share, color, sugar, sat_fat in INGREDIENTS:

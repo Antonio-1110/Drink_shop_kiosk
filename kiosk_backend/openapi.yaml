@@ -112,6 +112,107 @@ paths:
           description: ''
         '400':
           description: No response body
+  /operation/machine/lockers/:
+    get:
+      operationId: operation_machine_lockers_retrieve
+      description: 'Ask every second or two. `unlocks` lists the doors customers are
+        waiting at, oldest first: open each and report it on /operation/machine/lockers/unlocks/{id}/.
+        Requests older than LOCKER_UNLOCK_TIMEOUT_SECONDS are dropped (the customer
+        was told it failed). `lockers` is the backend''s view of every compartment,
+        to compare with what the machine senses.'
+      summary: Locker doors to open (kiosk edge service only)
+      tags:
+      - operation
+      security:
+      - kioskKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MachineLockers'
+          description: ''
+  /operation/machine/lockers/{number}/:
+    post:
+      operationId: operation_machine_lockers_create
+      description: 'Send when a door opens or closes. With the door closed, `empty`
+        says whether the compartment is empty: empty frees the locker for the next
+        order; a cup still inside keeps it (the customer can open it again for LOCKER_REOPEN_MINUTES,
+        then staff are alerted). `fault` takes the locker out of service until staff
+        put it back in the admin.'
+      summary: Report a locker door's state (kiosk edge service only)
+      parameters:
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      tags:
+      - operation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LockerDoorRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LockerDoorRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LockerDoorRequest'
+        required: true
+      security:
+      - kioskKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MachineLocker'
+          description: ''
+        '400':
+          description: No response body
+  /operation/machine/lockers/unlocks/{unlock_id}/:
+    post:
+      operationId: operation_machine_lockers_unlocks_create
+      description: OPENED once the door is open (a customer's order then becomes COLLECTED),
+        or FAILED with a reason (the customer is told and staff are alerted). Repeating
+        a report is harmless.
+      summary: Report whether a locker door opened (kiosk edge service only)
+      parameters:
+      - in: path
+        name: unlock_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - operation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnlockResultRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UnlockResultRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UnlockResultRequest'
+        required: true
+      security:
+      - kioskKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnlockResultReply'
+          description: ''
+        '400':
+          description: No response body
+        '404':
+          description: No response body
   /operation/machine/next-order/:
     post:
       operationId: operation_machine_next_order_create
@@ -539,9 +640,10 @@ paths:
       operationId: ordering_orders_progress_create
       description: 'The machine''s edge service reports each step: PREPARING when
         it starts (or retries) the drink, READY when it can be collected, FAILED if
-        it couldn''t be made, with a reason for staff. Only orders at the kiosk''s
-        own shop. Sending the status the order already has is accepted, so a repeated
-        report is harmless.'
+        it couldn''t be made, with a reason for staff. With READY, `lockers` lists
+        the pickup locker numbers the cups were put in (usually one); the customer''s
+        code then opens those doors. Only orders at the kiosk''s own shop. Sending
+        the status the order already has is accepted, so a repeated report is harmless.'
       summary: Report progress making an order (kiosk edge service only)
       parameters:
       - in: path
@@ -632,10 +734,14 @@ paths:
   /ordering/pickup/:
     post:
       operationId: ordering_pickup_create
-      description: The kiosk sends the 6-digit pickup PIN the customer typed, or the
-        token from their scanned pickup QR code. A paid order is handed over once
-        and becomes COLLECTED. Limited to a few attempts a minute per machine, so
-        PINs can't be guessed.
+      description: The pickup screen sends the 6-digit pickup PIN the customer typed,
+        or the token from their scanned pickup QR code. If the machine put the order
+        in a pickup locker, the reply lists the doors being opened (`unlocks`); follow
+        each with GET /ordering/pickup/unlocks/{id}/. The order becomes COLLECTED
+        once a door has opened. Without a locker it becomes COLLECTED at once and
+        `unlocks` is empty. Entering the code again soon after collecting opens the
+        locker again if a cup is still inside (`reopened`). Limited to a few attempts
+        a minute per machine, so PINs can't be guessed.
       summary: Collect an order at the machine
       tags:
       - ordering
@@ -658,7 +764,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Order'
+                $ref: '#/components/schemas/PickupReply'
           description: ''
         '400':
           content:
@@ -680,6 +786,40 @@ paths:
           description: ''
         '429':
           description: Too many attempts; wait a minute.
+  /ordering/pickup/unlocks/{unlock_id}/:
+    get:
+      operationId: ordering_pickup_unlocks_retrieve
+      description: The pickup screen asks this every second or so after a code was
+        accepted. PENDING while the machine is opening the door, then OPENED, or FAILED
+        with a reason (the customer can enter their code again). The id comes from
+        POST /ordering/pickup/.
+      summary: Has the locker door opened?
+      parameters:
+      - in: path
+        name: unlock_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - ordering
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LockerUnlock'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '429':
+          description: Asked too often; slow down.
   /ordering/shops/:
     get:
       operationId: ordering_shops_list
@@ -1049,6 +1189,52 @@ components:
         * `2` - 50%
         * `1` - 25%
         * `0` - 0%
+    LockerDoorRequest:
+      type: object
+      properties:
+        door_open:
+          type: boolean
+        empty:
+          type: boolean
+          nullable: true
+        fault:
+          type: string
+          minLength: 1
+      required:
+      - door_open
+    LockerUnlock:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        locker:
+          type: integer
+          description: The number on the locker door.
+        status:
+          $ref: '#/components/schemas/LockerUnlockStatusEnum'
+        order:
+          type: integer
+          nullable: true
+        reason:
+          type: string
+          description: Why it didn't open (FAILED only).
+      required:
+      - id
+      - locker
+      - order
+      - reason
+      - status
+    LockerUnlockStatusEnum:
+      enum:
+      - PENDING
+      - OPENED
+      - FAILED
+      type: string
+      description: |-
+        * `PENDING` - PENDING
+        * `OPENED` - OPENED
+        * `FAILED` - FAILED
     MachineJob:
       type: object
       properties:
@@ -1113,6 +1299,37 @@ components:
       - kind
       - name
       - unit
+    MachineLocker:
+      type: object
+      properties:
+        number:
+          type: integer
+        state:
+          type: string
+        order:
+          type: integer
+          nullable: true
+        door_open:
+          type: boolean
+      required:
+      - door_open
+      - number
+      - order
+      - state
+    MachineLockers:
+      type: object
+      properties:
+        lockers:
+          type: array
+          items:
+            $ref: '#/components/schemas/MachineLocker'
+        unlocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/MachineUnlock'
+      required:
+      - lockers
+      - unlocks
     MachineStepEnum:
       enum:
       - PREPARING
@@ -1123,6 +1340,21 @@ components:
         * `PREPARING` - PREPARING
         * `READY` - READY
         * `FAILED` - FAILED
+    MachineUnlock:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        locker:
+          type: integer
+        order:
+          type: integer
+          nullable: true
+      required:
+      - id
+      - locker
+      - order
     NutriGradeLabel:
       type: object
       properties:
@@ -1139,45 +1371,6 @@ components:
       - grade
       - label_required
       - sugar_percent
-    Order:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        shop:
-          type: integer
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/OrderItem'
-        revenue:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
-          readOnly: true
-        time:
-          type: string
-          format: date-time
-          readOnly: true
-        item_quantity:
-          type: integer
-          readOnly: true
-        user_id:
-          type: string
-          maxLength: 100
-        status:
-          allOf:
-          - $ref: '#/components/schemas/OrderStatusEnum'
-          readOnly: true
-      required:
-      - id
-      - item_quantity
-      - items
-      - revenue
-      - shop
-      - status
-      - time
     OrderAvailable:
       type: object
       properties:
@@ -1478,6 +1671,27 @@ components:
         * `refunding` - refunding
         * `cancelled` - cancelled
         * `already_collected` - already_collected
+    PickupReply:
+      type: object
+      properties:
+        id:
+          type: integer
+        status:
+          type: string
+          description: READY while a locker door is opening, then COLLECTED.
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        reopened:
+          type: boolean
+          description: The code opened the locker again after collecting.
+      required:
+      - id
+      - items
+      - reopened
+      - status
     PickupRequestRequest:
       type: object
       properties:
@@ -1528,6 +1742,11 @@ components:
           type: string
           minLength: 1
           description: What went wrong, for FAILED (shown to staff).
+        lockers:
+          type: array
+          items:
+            type: integer
+          description: 'With READY: the pickup locker number(s) the cups are in.'
       required:
       - status
     Shop:
@@ -1646,6 +1865,35 @@ components:
             $ref: '#/components/schemas/TemperatureReadingInRequest'
       required:
       - readings
+    UnlockResultReply:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+      required:
+      - id
+      - status
+    UnlockResultRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/UnlockResultStatusEnum'
+        reason:
+          type: string
+          minLength: 1
+      required:
+      - status
+    UnlockResultStatusEnum:
+      enum:
+      - OPENED
+      - FAILED
+      type: string
+      description: |-
+        * `OPENED` - OPENED
+        * `FAILED` - FAILED
   securitySchemes:
     basicAuth:
       type: http

@@ -76,7 +76,9 @@ class RequestIdTests(CheckoutTestBase):
         res = self.client.get("/ordering/shops/", HTTP_X_REQUEST_ID="kiosk-1234abcd")
         self.assertEqual(res["X-Request-ID"], "kiosk-1234abcd")
         res = self.client.get("/ordering/shops/", HTTP_X_REQUEST_ID="bad id\nwith newline")
-        self.assertNotIn("bad", res["X-Request-ID"])
+        # the new id is random hex, which can itself contain "bad", so check the old one is gone
+        self.assertNotIn("newline", res["X-Request-ID"])
+        self.assertNotIn(" ", res["X-Request-ID"])
 
     def test_requests_are_logged_with_timing_and_queries(self):
         with self.assertLogs("kiosk.requests", "INFO") as logs:

@@ -87,15 +87,33 @@ class Sealer(Module):
 
 
 class PickupSlots(Module):
+    """The pickup lockers: compartments with their own doors, like a parcel locker. The machine
+    puts an order's cups in a compartment from behind; the customer opens the front door with their
+    PIN or QR code at the pickup screen (the backend asks, the edge service calls unlock())."""
     name = 'pickup'
 
     @abstractmethod
     def hold(self, order_id):
-        """Move the finished cup into a free pickup slot kept for this order. Returns the slot number."""
+        """Move the finished cup into the locker kept for this order (all of an order's cups share one
+        while it has room). Returns the locker number, as printed on its door."""
 
     @abstractmethod
     def release_to_waste(self, order_id):
         """Send every cup held for this order to waste (the order failed part way)."""
+
+    @abstractmethod
+    def unlock(self, number):
+        """Release the door of this locker so the customer can open it. Returns once the door is
+        unlatched; raises HardwareFault if it didn't (jammed latch, no power to the lock)."""
+
+    @abstractmethod
+    def door_open(self, number):
+        """True while the door of this locker is open (door switch)."""
+
+    def is_empty(self, number):
+        """True if nothing is left in the locker, False if a cup is still there, None without a
+        sensor. Asked once the door has closed again."""
+        return None
 
 
 class TemperatureSensor(Module):

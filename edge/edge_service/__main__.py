@@ -9,6 +9,7 @@ Settings come from environment variables, and the flags below override them:
     EDGE_FAULTS          simulator faults, comma separated (see hardware/simulator.py)
     EDGE_FAIL_RATE       simulator: chance any step fails, 0 to 1
     EDGE_STEP_SECONDS    simulator: how long each step takes (default 0.5)
+    EDGE_DOOR_SECONDS    simulator: how long a pretend customer keeps a locker door open (default 8)
     EDGE_DATA_DIR        where unsent reports are kept (default ./edge-data)
     EDGE_UI_DIR          the built kiosk UI (default ../kiosk-app/dist when it exists)
     EDGE_HOST, EDGE_PORT the kiosk screen's server (default 127.0.0.1:8080)
@@ -54,6 +55,8 @@ def parse(argv):
                    help="Simulator fault; repeat for more.")
     p.add_argument('--fail-rate', type=float, default=float(env('EDGE_FAIL_RATE', 0)))
     p.add_argument('--step-seconds', type=float, default=float(env('EDGE_STEP_SECONDS', 0.5)))
+    p.add_argument('--door-seconds', type=float, default=float(env('EDGE_DOOR_SECONDS', 8)),
+                   help="Simulator: how long a pretend customer keeps a locker door open.")
     p.add_argument('--data-dir', default=env('EDGE_DATA_DIR', 'edge-data'))
     p.add_argument('--ui-dir', default=env('EDGE_UI_DIR', default_ui if os.path.isdir(default_ui) else None))
     p.add_argument('--host', default=env('EDGE_HOST', '127.0.0.1'))
@@ -80,7 +83,8 @@ def main(argv=None):
         return 2
     options = {}
     if args.driver == 'simulator':
-        options = {'faults': args.fault, 'fail_rate': args.fail_rate, 'step_seconds': args.step_seconds}
+        options = {'faults': args.fault, 'fail_rate': args.fail_rate, 'step_seconds': args.step_seconds,
+                   'door_seconds': args.door_seconds}
     hardware = load_driver(args.driver, **options)
     os.makedirs(args.data_dir, exist_ok=True)
     outbox = Outbox(os.path.join(args.data_dir, 'outbox.json'))
@@ -99,6 +103,7 @@ def main(argv=None):
         log.info("Kiosk screen: http://%s:%d%s", args.host, args.port,
                  "" if args.ui_dir else " (no built UI found: /api and /edge/status only)")
     stop = threading.Event()
+    threading.Thread(target=service.run_lockers, args=(stop,), daemon=True, name='lockers').start()
     try:
         service.run(stop, poll_every=args.poll_seconds)
     except KeyboardInterrupt:

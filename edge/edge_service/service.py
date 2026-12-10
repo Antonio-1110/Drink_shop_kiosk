@@ -5,12 +5,16 @@ Each tick:
 2. Check in (every heartbeat_every seconds) with each module's state. The reply says whether the shop
    is open, whether the dairy lock is on, and which chilled ingredients need temperature readings.
 3. Read the probes (every temps_every seconds); out of range or silent trips the local dairy lock.
-4. While the backend is reachable, take the next paid order and make it; report READY or FAILED.
+4. While the backend is reachable, take the next paid order and make it; report READY (with the
+   pickup locker the cups went in) or FAILED.
+5. Open the locker doors customers are waiting at (check_lockers, also run every second on its own
+   thread so nobody waits for a drink to finish), and report each door once it closes again.
 
 Offline it keeps reading temperatures and queuing them, and finishes the order in hand. It can't
 take new orders, and the backend closes the shop when check-ins stop.
 """
 import logging
+import threading
 import time
 from datetime import datetime, timezone
 
@@ -46,6 +50,8 @@ class EdgeService:
         self.sent_states = None  # module states in the last check-in the backend got
         self.making = None
         self.made = []  # (order id, status) of every order finished since start
+        self.open_doors = set()  # lockers this edge opened whose doors haven't closed yet
+        self.lockers_lock = threading.Lock()
         self.recover_interrupted_order()
 
     # --- startup ---
@@ -131,16 +137,81 @@ class EdgeService:
         else:
             logger.info("Making order %s: %s", order_id, names)
             result = self.maker.make(job)
-            status, reason = ('READY', f"Pickup slot {', '.join(map(str, result.slots))}") if result.ok \
-                else ('FAILED', result.reason)
+            status, reason = ('READY', f"Pickup locker {', '.join(map(str, sorted(set(result.slots))))}") \
+                if result.ok else ('FAILED', result.reason)
         logger.log(logging.INFO if status == 'READY' else logging.ERROR, "Order %s: %s (%s)", order_id, status, reason)
         # queue the result before forgetting the order, so it's sent even if the edge stops right here
-        self.outbox.add({'kind': 'progress', 'order': order_id, 'status': status, 'reason': reason})
+        message = {'kind': 'progress', 'order': order_id, 'status': status, 'reason': reason}
+        if status == 'READY':
+            message['lockers'] = sorted(set(result.slots))
+        self.outbox.add(message)
         self.outbox.set_current(None)
         self.making = None
         self.made.append((order_id, status))
         self.flush()
         return order_id, status
+
+    # --- pickup lockers ---
+
+    def check_lockers(self):
+        """Opens the doors customers are waiting at and reports doors that closed. Returns the lockers
+        opened. Safe to call from the lockers thread and the main loop at once."""
+        if not self.lockers_lock.acquire(blocking=False):
+            return []
+        try:
+            return self._check_lockers()
+        finally:
+            self.lockers_lock.release()
+
+    def _check_lockers(self):
+        pickup = self.hw.pickup
+        for number in sorted(self.open_doors):
+            try:
+                still_open = pickup.door_open(number)
+                empty = None if still_open else pickup.is_empty(number)
+            except Exception:
+                logger.exception("Locker %s door sensor failed", number)
+                continue
+            if not still_open:
+                self.open_doors.discard(number)
+                logger.info("Locker %s closed, %s", number, {True: "empty", False: "cup still inside"}.get(empty, "contents unknown"))
+                self.outbox.add({'kind': 'door', 'locker': number, 'door_open': False, 'empty': empty})
+        try:
+            wanted = self.client.lockers()
+        except (BackendUnavailable, BackendRefused):
+            wanted = None
+        opened = []
+        for request in (wanted or {}).get('unlocks', []):
+            number = request['locker']
+            try:
+                pickup.unlock(number)
+            except Exception as e:  # HardwareFault, or a driver bug: either way the door is shut
+                logger.error("Locker %s didn't open for order %s: %s", number, request.get('order'), e)
+                self.outbox.add({'kind': 'unlock', 'id': request['id'], 'status': 'FAILED', 'reason': str(e)[:200]})
+                continue
+            logger.info("Locker %s opened for order %s", number, request.get('order'))
+            self.open_doors.add(number)
+            opened.append(number)
+            self.outbox.add({'kind': 'unlock', 'id': request['id'], 'status': 'OPENED'})
+        if opened or wanted is not None:
+            self.flush_quietly()
+        return opened
+
+    def flush_quietly(self):
+        # the lockers thread sends its reports at once; a failure stays queued for the main loop
+        try:
+            self.outbox.flush(self.client)
+        except Exception:
+            logger.exception("Sending locker reports failed")
+
+    def run_lockers(self, stop, every=1.0):
+        """The lockers thread: a customer at the pickup screen shouldn't wait for a drink to finish."""
+        while not stop.is_set():
+            try:
+                self.check_lockers()
+            except Exception:
+                logger.exception("Locker check failed")
+            stop.wait(every)
 
     # --- the loop ---
 
@@ -174,6 +245,8 @@ class EdgeService:
                 if result is None:
                     break
                 made.append(result)
+        if self.online:
+            self.check_lockers()
         return made
 
     def modules_down(self):
@@ -186,7 +259,7 @@ class EdgeService:
                 'closed_reason': self.closed_reason if self.online else 'edge_offline',
                 'dairy_lock': self.lock.tripped, 'dairy_lock_reason': self.lock.reason,
                 'making': self.making, 'unsent_reports': len(self.outbox), 'modules': self.hw.module_states(),
-                'modules_down': self.modules_down()}
+                'modules_down': self.modules_down(), 'open_lockers': sorted(self.open_doors)}
 
     def run(self, stop, poll_every=3.0):
         """Ticks until stop (a threading.Event) is set."""

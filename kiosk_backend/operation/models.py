@@ -1,3 +1,4 @@
+import uuid
 from decimal import Decimal
 
 from django.conf import settings
@@ -61,6 +62,7 @@ class Alert(models.Model):
         DAIRY_LOCK = 'DAIRY_LOCK', 'Dairy lock on'
         LOW_STOCK = 'LOW_STOCK', 'Ingredients running low'
         REFUND_BY_HAND = 'REFUND_BY_HAND', 'Refunds to make by hand'
+        LOCKER_PROBLEM = 'LOCKER_PROBLEM', "Pickup locker didn't open or needs emptying"
     kind = models.CharField(max_length=20, choices=Kind.choices)
     shop = models.ForeignKey(Shop, on_delete=models.CASCADE, related_name='alerts')
     message = models.CharField(max_length=500)
@@ -300,3 +302,54 @@ class DesignerConfig(models.Model):
             lines.append((self.sweetener, ml.quantize(Decimal('0.01')), Decimal('0')))
         total = (self.cup_price_large if large else self.cup_price_small) + sum(p for _, _, p in lines)
         return lines, total
+
+
+class Locker(models.Model):
+    """One pickup compartment at a shop, like a parcel locker. The machine puts a finished order's
+    cups in a compartment and reports its number with READY; the customer's PIN or QR code opens it
+    (operation/lockers.py). The edge service drives the door; this row is the backend's view of it."""
+    class State(models.TextChoices):
+        FREE = 'FREE', 'Empty'
+        HOLDING = 'HOLDING', 'Holding an order'
+        OUT_OF_SERVICE = 'OUT_OF_SERVICE', 'Out of service'
+    shop = models.ForeignKey(Shop, on_delete=models.CASCADE, related_name='lockers')
+    number = models.PositiveSmallIntegerField()  # as printed on the door and used by the machine
+    state = models.CharField(max_length=14, choices=State.choices, default=State.FREE)
+    # the order whose cups are inside; kept after collection until the machine reports it empty
+    order = models.ForeignKey('ordering.Order', on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name='lockers')
+    loaded_at = models.DateTimeField(null=True, blank=True)
+    door_open = models.BooleanField(default=False)  # as the machine last reported it
+    note = models.CharField(max_length=200, blank=True)  # why it's out of service, last fault
+
+    class Meta:
+        ordering = ['shop', 'number']
+        constraints = [models.UniqueConstraint(fields=['shop', 'number'], name='one_locker_number_per_shop')]
+
+    def __str__(self):
+        return f"Locker {self.number} at {self.shop}"
+
+
+class LockerUnlock(models.Model):
+    """One request to open a locker door and what came of it: who asked (a customer's PIN or QR code,
+    or staff), and whether the machine opened it. The pickup screen follows it by its id."""
+    class Status(models.TextChoices):
+        PENDING = 'PENDING', 'Waiting for the machine'
+        OPENED = 'OPENED', 'Door opened'
+        FAILED = 'FAILED', "Didn't open"
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    locker = models.ForeignKey(Locker, on_delete=models.CASCADE, related_name='unlocks')
+    order = models.ForeignKey('ordering.Order', on_delete=models.PROTECT, null=True, blank=True,
+                              related_name='locker_unlocks')
+    status = models.CharField(max_length=7, choices=Status.choices, default=Status.PENDING)
+    # pickup:PIN, pickup:QR code, pickup:reopen or staff:<username>
+    requested_by = models.CharField(max_length=100)
+    requested_at = models.DateTimeField(default=timezone.now, db_index=True)
+    done_at = models.DateTimeField(null=True, blank=True)
+    reason = models.CharField(max_length=200, blank=True)  # the machine's fault, or why it timed out
+
+    class Meta:
+        ordering = ['-requested_at']
+
+    def __str__(self):
+        return f"Open locker {self.locker.number}: {self.get_status_display()}"

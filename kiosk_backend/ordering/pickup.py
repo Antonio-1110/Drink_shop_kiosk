@@ -2,7 +2,9 @@
 
 Each order gets a 6-digit PIN to type on the kiosk and a random token shown as a QR code to scan.
 Only the customer who placed the order sees them (in the reply to placing it). The machine hands
-over an order once: the drink must be READY (made), and collecting it marks it COLLECTED.
+over an order once: the drink must be READY (made). If the machine put it in a pickup locker, the code
+asks the machine to open that door and the order becomes COLLECTED when it has opened (see
+operation/lockers.py); without a locker it becomes COLLECTED at once.
 """
 import secrets
 from datetime import timedelta
@@ -11,6 +13,7 @@ from django.conf import settings
 from django.db.models import Q
 from django.utils import timezone
 
+from operation import lockers
 from payments.paynow import qr_png_data_url
 from .models import Order
 from .status import OPEN, change_status
@@ -64,13 +67,18 @@ NOT_READY = {
 
 def simulate_machine(order):
     """Stands in for the drink machine until one is connected (settings.MACHINE_SIMULATOR): a
-    paid order is made at once, so it can be collected. Each step is recorded like the real one."""
+    paid order is made at once and put in a free locker, so it can be collected. Each step is
+    recorded like the real one."""
     for step in (S.PREPARING, S.READY):
         change_status(order, step, actor='simulator', reason="No machine connected; made at once.")
+    if order.status == S.READY:
+        lockers.load(order, actor='simulator')
 
 
 def collect(shop_id, code):
-    """Hands over the order a PIN or QR token belongs to. Returns the order, now COLLECTED.
+    """Hands over the order a PIN or QR token belongs to. Returns the order with `unlocks`, the
+    requests to open its lockers (empty when it had none and is now COLLECTED). A COLLECTED order
+    whose locker still holds a cup can be opened again for a few minutes (lockers.can_reopen).
     Raises PickupError (404 unknown code, 409 not ready yet, not made or already collected)."""
     code = (code or '').strip()
     if not code:
@@ -83,13 +91,22 @@ def collect(shop_id, code):
         raise PickupError("No order found for that code at this machine.", 404, "not_found")
     if order.status == S.PAID and settings.MACHINE_SIMULATOR:
         simulate_machine(order)
+    if lockers.can_reopen(order):
+        order.unlocks = lockers.reopen(order)
+        return order
     if order.status != S.READY:
         message, reason = NOT_READY[order.status]
         raise PickupError(message, 409, reason)
-    # change_status re-checks the status in the database, so two scans at once can't both collect it
     how = "PIN" if field == 'pickup_pin' else "QR code"
+    order.unlocks = lockers.request_unlock(order, how)
+    if order.unlocks:
+        order.refresh_from_db(fields=['status', 'collected_at'])  # the simulator opens doors at once
+        return order
+    # no locker: handed over directly. change_status re-checks the status in the database, so two
+    # scans at once can't both collect it
     if not change_status(order, S.COLLECTED, actor='kiosk', reason=f"Collected with {how}.",
                          collected_at=timezone.now()):
         message, reason = NOT_READY[S.COLLECTED]
         raise PickupError(message, 409, reason)
+    order.unlocks = []
     return order

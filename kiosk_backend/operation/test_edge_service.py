@@ -4,7 +4,7 @@ import os
 import sys
 
 from ordering.models import Order
-from .models import Kiosk
+from .models import Kiosk, Locker
 from .test_machine import MachineTestBase
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'edge'))
@@ -39,8 +39,23 @@ class EdgeServiceEndToEndTests(MachineTestBase):
         self.assertEqual(self.kiosk.operational_status, Kiosk.Status.ONLINE)
         self.assertEqual(self.kiosk.module_states['sealer'], 'ok')
         self.assertEqual(self.milk_stock.temperature_readings.count(), 1)
+        # the machine reported which pickup locker each order is in
+        self.assertEqual([(lk.number, lk.order_id) for lk in Locker.objects.filter(shop=self.shop)],
+                         [(1, a.pk), (2, b.pk)])
+        # the customer's PIN asks the machine to open locker 2; the order is collected once it has
         res = self.client.post('/ordering/pickup/', {'shop': self.shop.pk, 'code': b.pickup_pin}, format='json')
-        self.assertEqual(res.data['status'], 'COLLECTED')
+        self.assertEqual(res.data['status'], 'READY')
+        [unlock] = res.data['unlocks']
+        self.assertEqual(unlock['locker'], 2)
+        self.assertEqual(edge.check_lockers(), [2])
+        self.assertEqual(self.client.get(f"/ordering/pickup/unlocks/{unlock['id']}/").data['status'], 'OPENED')
+        b.refresh_from_db()
+        self.assertEqual(b.status, S.COLLECTED)
+        self.assertEqual(b.events.last().reason, "Locker 2 opened with PIN.")
+        # the pretend customer takes the cup and shuts the door: locker 2 is free again
+        edge.hw.sim.door_seconds = 0
+        edge.check_lockers()
+        self.assertEqual(Locker.objects.get(shop=self.shop, number=2).state, Locker.State.FREE)
 
     def test_failed_drink_goes_to_failed_with_the_reason(self):
         edge = self.edge(fail_rate=1.0)

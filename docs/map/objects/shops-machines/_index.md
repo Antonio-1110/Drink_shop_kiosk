@@ -2,4 +2,5 @@
 # Shops-machines
 
 - [Alert](alert.md) - Open problem at a shop that needs a person; raised, reminded and cleared by jobs (verified 2026-12-05 f0cc720)
+- [Locker + LockerUnlock](locker.md) - Pickup locker compartments and every request to open one (QR/PIN pickup) (verified 2026-12-10 2bb2d6d)
 - [Shop + Kiosk](shop-kiosk.md) - Shop and its one drink machine (Kiosk model) with heartbeat, modules and dairy lock (verified 2026-12-05 f0cc720)

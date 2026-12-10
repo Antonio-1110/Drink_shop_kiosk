@@ -1,5 +1,7 @@
 from django.contrib import admin
-from .models import Alert, Drink, DrinkIngredient, Shop, Ingredient, Inventory, Kiosk, StockMovement, TemperatureReading, DesignerConfig
+from . import lockers
+from .models import (Alert, Drink, DrinkIngredient, Shop, Ingredient, Inventory, Kiosk, Locker, LockerUnlock, StockMovement,
+                     TemperatureReading, DesignerConfig)
 
 # Register your models here.
 
@@ -83,3 +85,53 @@ class TemperatureReadingAdmin(admin.ModelAdmin):
 class DesignerConfigAdmin(admin.ModelAdmin):
     def has_add_permission(self, request):
         return not DesignerConfig.objects.exists()
+
+
+@admin.register(Locker)
+class LockerAdmin(admin.ModelAdmin):
+    """Pickup lockers. Opening a door here doesn't mark the order collected: it's for checking or
+    emptying a compartment. Orders change status only through their own history."""
+    list_display = ('shop', 'number', 'state', 'order', 'loaded_at', 'door_open', 'note')
+    list_filter = ('shop', 'state')
+    readonly_fields = ('order', 'loaded_at', 'door_open')
+    actions = ['open_door', 'mark_empty', 'out_of_service', 'back_in_service']
+
+    @admin.action(description="Open the door (to check or empty it)")
+    def open_door(self, request, queryset):
+        for locker in queryset:
+            lockers.staff_open(locker, request.user.get_username())
+        self.message_user(request, f"Asked the machine to open {queryset.count()} locker door(s).")
+
+    @admin.action(description="Emptied: free the locker for the next order")
+    def mark_empty(self, request, queryset):
+        count = queryset.exclude(state=Locker.State.OUT_OF_SERVICE).update(
+            state=Locker.State.FREE, order=None, loaded_at=None)
+        self.message_user(request, f"{count} locker(s) free.")
+
+    @admin.action(description="Take out of service")
+    def out_of_service(self, request, queryset):
+        count = queryset.update(state=Locker.State.OUT_OF_SERVICE,
+                                note=f"Taken out of service by {request.user.get_username()}"[:200])
+        self.message_user(request, f"{count} locker(s) out of service.")
+
+    @admin.action(description="Fixed: back in service")
+    def back_in_service(self, request, queryset):
+        # a locker that still lists an order keeps it until it's emptied
+        held = queryset.filter(state=Locker.State.OUT_OF_SERVICE).exclude(order=None).update(
+            state=Locker.State.HOLDING, note='')
+        free = queryset.filter(state=Locker.State.OUT_OF_SERVICE, order=None).update(state=Locker.State.FREE, note='')
+        self.message_user(request, f"{held + free} locker(s) back in service.")
+
+
+@admin.register(LockerUnlock)
+class LockerUnlockAdmin(admin.ModelAdmin):
+    """Every request to open a locker door and what the machine said: the locker's history."""
+    list_display = ('requested_at', 'locker', 'order', 'requested_by', 'status', 'done_at', 'reason')
+    list_filter = ('status', 'locker__shop')
+    readonly_fields = [f.name for f in LockerUnlock._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

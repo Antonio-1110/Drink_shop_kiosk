@@ -42,7 +42,11 @@ function CollectPage() {
         try {
             const order = await collectOrder(code);
             const drinks = t('cart.drinks', { count: order.items.length });
-            setResult({ tone: 'ok', title: 'collect.okTitle', text: 'collect.okText', vars: { id: order.id, drinks } });
+            // with pickup lockers the code opens the customer's locker; the pickup station follows the door
+            const lockers = (order.unlocks ?? []).map((u) => u.locker).join(t('pickup.and'));
+            setResult(lockers
+                ? { tone: 'ok', title: 'pickup.openingTitle', text: 'collect.lockerText', vars: { numbers: lockers, id: order.id, drinks } }
+                : { tone: 'ok', title: 'collect.okTitle', text: 'collect.okText', vars: { id: order.id, drinks } });
         } catch (err) {
             setResult(describeFailure(err));
         } finally {
@@ -76,7 +80,7 @@ function CollectPage() {
                     <div className="collect-icon" aria-hidden="true">
                         {result.tone === 'ok' ? '✓' : result.tone === 'warn' ? '!' : '✕'}
                     </div>
-                    <h1>{t(result.title)}</h1>
+                    <h1>{t(result.title, result.vars)}</h1>
                     <p>{t(result.text, result.vars)}</p>
                     <button className="btn btn-primary collect-done" onClick={() => setResult(null)}>{t('collect.done')}</button>
                 </div>

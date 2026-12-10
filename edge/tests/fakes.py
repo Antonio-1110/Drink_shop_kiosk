@@ -23,6 +23,8 @@ class FakeBackend:
         self.sfa_locked = False
         self.heartbeats, self.readings, self.progress = [], [], []
         self.statuses = {}
+        self.unlocks = []  # what customers are waiting to have opened: {'id', 'locker', 'order'}
+        self.unlock_results, self.doors, self.ready_lockers = [], [], {}
 
     def _check(self):
         if self.down:
@@ -53,13 +55,31 @@ class FakeBackend:
         self.statuses[taken['id']] = 'PREPARING'
         return taken
 
-    def report_progress(self, order_id, status, reason=''):
+    def report_progress(self, order_id, status, reason='', lockers=None):
         self._check()
         if self.statuses.get(order_id) not in ('PREPARING', status):
             raise BackendRefused(409, {'status': self.statuses.get(order_id)})
         self.statuses[order_id] = status
+        if lockers:
+            self.ready_lockers[order_id] = list(lockers)
         self.progress.append((order_id, status, reason))
         return {'id': order_id, 'status': status}
+
+
+    def lockers(self):
+        self._check()
+        return {'unlocks': list(self.unlocks), 'lockers': []}
+
+    def unlock_result(self, unlock_id, status, reason=''):
+        self._check()
+        self.unlocks = [u for u in self.unlocks if u['id'] != unlock_id]
+        self.unlock_results.append((unlock_id, status, reason))
+        return {'id': unlock_id, 'status': status}
+
+    def locker_door(self, number, door_open, empty=None, fault=''):
+        self._check()
+        self.doors.append((number, door_open, empty))
+        return {'number': number}
 
 
 class Clock:

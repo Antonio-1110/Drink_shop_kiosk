@@ -3,7 +3,10 @@
     POST /operation/machine/heartbeat/       check in, get the shop state and the chilled ingredients
     POST /operation/machine/temperatures/    probe readings (feeds the dairy lock)
     POST /operation/machine/next-order/      take the oldest paid order (moves it to PREPARING)
-    POST /ordering/orders/<id>/progress/     report READY or FAILED
+    POST /ordering/orders/<id>/progress/     report READY (with the locker used) or FAILED
+    GET  /operation/machine/lockers/         locker doors customers are waiting to have opened
+    POST /operation/machine/lockers/unlocks/<id>/   whether a door opened
+    POST /operation/machine/lockers/<number>/       a door closed, and whether the locker is empty
 
 Network errors and 5xx replies raise BackendUnavailable, so the caller can keep the message for later.
 """
@@ -68,5 +71,21 @@ class BackendClient:
         code, job = self.send('POST', '/operation/machine/next-order/')
         return job if code == 200 else None
 
-    def report_progress(self, order_id, status, reason=''):
-        return self.send('POST', f"/ordering/orders/{order_id}/progress/", {'status': status, 'reason': reason})[1]
+    def report_progress(self, order_id, status, reason='', lockers=None):
+        body = {'status': status, 'reason': reason}
+        if lockers:
+            body['lockers'] = list(lockers)
+        return self.send('POST', f"/ordering/orders/{order_id}/progress/", body)[1]
+
+    def lockers(self):
+        """{'unlocks': [{'id', 'locker', 'order'}], 'lockers': [...]}"""
+        return self.send('GET', '/operation/machine/lockers/')[1]
+
+    def unlock_result(self, unlock_id, status, reason=''):
+        return self.send('POST', f"/operation/machine/lockers/unlocks/{unlock_id}/", {'status': status, 'reason': reason})[1]
+
+    def locker_door(self, number, door_open, empty=None, fault=''):
+        body = {'door_open': door_open, 'empty': empty}
+        if fault:
+            body['fault'] = fault
+        return self.send('POST', f"/operation/machine/lockers/{number}/", body)[1]

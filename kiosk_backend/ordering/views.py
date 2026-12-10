@@ -1,4 +1,5 @@
-from operation.models import Shop, Drink, DrinkIngredient, Inventory, Kiosk
+from operation.models import Shop, Drink, DrinkIngredient, Inventory, Kiosk, LockerUnlock
+from operation import lockers
 import logging
 import time
 from django.conf import settings
@@ -174,11 +175,15 @@ def key_in_order(request): # handling orders with more than one drink
 
 
 @extend_schema(summary="Collect an order at the machine",
-               description="The kiosk sends the 6-digit pickup PIN the customer typed, or the token from "
-                           "their scanned pickup QR code. A paid order is handed over once and becomes "
-                           "COLLECTED. Limited to a few attempts a minute per machine, so PINs can't be guessed.",
+               description="The pickup screen sends the 6-digit pickup PIN the customer typed, or the token from "
+                           "their scanned pickup QR code. If the machine put the order in a pickup locker, the reply "
+                           "lists the doors being opened (`unlocks`); follow each with GET "
+                           "/ordering/pickup/unlocks/{id}/. The order becomes COLLECTED once a door has opened. "
+                           "Without a locker it becomes COLLECTED at once and `unlocks` is empty. Entering the "
+                           "code again soon after collecting opens the locker again if a cup is still inside "
+                           "(`reopened`). Limited to a few attempts a minute per machine, so PINs can't be guessed.",
                request=schema.PickupRequest,
-               responses={200: OrderSerializer, 400: schema.Error, 404: schema.PickupFailed, 409: schema.PickupFailed,
+               responses={200: schema.PickupReply, 400: schema.Error, 404: schema.PickupFailed, 409: schema.PickupFailed,
                           429: OpenApiResponse(description="Too many attempts; wait a minute.")})
 @api_view(['POST'])
 @authentication_classes([])
@@ -205,11 +210,33 @@ def collect_order(request):
             except ValueError:
                 pass
         return Response({'error': str(e), 'reason': e.reason}, status=e.status)
-    return Response(OrderSerializer(order).data)
+    return Response({**OrderSerializer(order).data,
+                     'unlocks': [lockers.unlock_view(u) for u in order.unlocks],
+                     'reopened': any(u.requested_by == 'pickup:reopen' for u in order.unlocks)})
+
+
+@extend_schema(summary="Has the locker door opened?",
+               description="The pickup screen asks this every second or so after a code was accepted. PENDING "
+                           "while the machine is opening the door, then OPENED, or FAILED with a reason (the "
+                           "customer can enter their code again). The id comes from POST /ordering/pickup/.",
+               responses={200: schema.LockerUnlock, 404: schema.Error,
+                          429: OpenApiResponse(description="Asked too often; slow down.")})
+@api_view(['GET'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+@throttle_classes([ScopedRateThrottle])
+def unlock_status(request, unlock_id):
+    unlock = LockerUnlock.objects.select_related('locker').filter(pk=unlock_id).first()
+    if unlock is None:
+        return Response({'error': "No such locker request."}, status=status.HTTP_404_NOT_FOUND)
+    if unlock.status == LockerUnlock.Status.PENDING and lockers.expire_stale(unlock.locker.shop_id):
+        unlock.refresh_from_db()
+    return Response(lockers.unlock_view(unlock))
 
 
 # ScopedRateThrottle reads the scope from the view; see DEFAULT_THROTTLE_RATES in settings
 collect_order.cls.throttle_scope = 'pickup'
+unlock_status.cls.throttle_scope = 'pickup_status'
 key_in_order.cls.throttle_scope = 'orders'
 
 
@@ -220,7 +247,9 @@ MACHINE_STEPS = {Order.Status.PREPARING, Order.Status.READY, Order.Status.FAILED
 @extend_schema(summary="Report progress making an order (kiosk edge service only)",
                description="The machine's edge service reports each step: PREPARING when it starts (or "
                            "retries) the drink, READY when it can be collected, FAILED if it couldn't be "
-                           "made, with a reason for staff. Only orders at the kiosk's own shop. Sending the "
+                           "made, with a reason for staff. With READY, `lockers` lists the pickup locker numbers the "
+                           "cups were put in (usually one); the customer's code then opens those doors. Only "
+                           "orders at the kiosk's own shop. Sending the "
                            "status the order already has is accepted, so a repeated report is harmless.",
                request=schema.ProgressRequest,
                responses={200: schema.ProgressReply, 400: schema.Error, 404: schema.Error, 409: schema.ProgressRefused})
@@ -233,6 +262,10 @@ def report_progress(request, order_id):
     if not isinstance(to, str) or to not in MACHINE_STEPS:
         return Response({'error': "status must be PREPARING, READY or FAILED."}, status=status.HTTP_400_BAD_REQUEST)
     reason = str(request.data.get('reason') or '')
+    numbers = request.data.get('lockers') or []
+    if not isinstance(numbers, list) or not all(type(n) is int and 0 < n < 1000 for n in numbers):
+        return Response({'error': "lockers must be a list of locker numbers (1-999)."},
+                        status=status.HTTP_400_BAD_REQUEST)
     order = Order.objects.filter(pk=order_id, shop_id=kiosk.shop_id).first()
     if order is None:
         return Response({'error': "No such order at this kiosk's shop."}, status=status.HTTP_404_NOT_FOUND)
@@ -250,6 +283,8 @@ def report_progress(request, order_id):
         if kiosk.consecutive_failures == settings.MACHINE_FAILURES_TO_PAUSE:
             logger.error("Machine %s failed %s drinks in a row; its shop stops selling until it's checked",
                          kiosk.machine_id, kiosk.consecutive_failures)
-    elif to == Order.Status.READY and kiosk.consecutive_failures:
-        Kiosk.objects.filter(pk=kiosk.pk).update(consecutive_failures=0)
+    elif to == Order.Status.READY:
+        lockers.load(order, numbers, actor=f"machine:{kiosk.machine_id}")
+        if kiosk.consecutive_failures:
+            Kiosk.objects.filter(pk=kiosk.pk).update(consecutive_failures=0)
     return Response({'id': order.pk, 'status': order.status})

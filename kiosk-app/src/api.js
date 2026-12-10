@@ -80,3 +80,8 @@ export function collectOrder(code) {
         body: JSON.stringify({ shop: Number(SHOP_ID), code }),
     });
 }
+
+// whether the locker door the pickup code asked for has opened yet: PENDING, OPENED or FAILED
+export function fetchUnlock(unlockId) {
+    return request(`/ordering/pickup/unlocks/${unlockId}/`);
+}

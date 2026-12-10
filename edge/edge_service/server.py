@@ -1,6 +1,7 @@
 """The kiosk screen's local web server.
 
-- Serves the built kiosk UI (kiosk-app/dist) with a fallback to index.html for its routes.
+- Serves the built kiosk UI (kiosk-app/dist) with a fallback to index.html for its routes, and the
+  pickup station screen (pickup.html) at /pickup for the locker wall's own screen.
 - Forwards /api/... to the cloud backend without the /api prefix, like the Vite dev proxy, so the
   screen sees one origin. The kiosk key is not added: the screen orders like any customer.
 - GET /edge/status says whether the edge is online, the dairy lock and the module states, so the
@@ -66,14 +67,16 @@ def make_handler(backend_url, ui_dir, status=None, timeout=15.0):
             rel = self.path.split('?', 1)[0].split('#', 1)[0].lstrip('/')
             path = os.path.realpath(os.path.join(ui_dir, rel))
             if not path.startswith(ui_dir + os.sep) or not os.path.isfile(path):
-                path = os.path.join(ui_dir, 'index.html')  # a screen route, e.g. /collect
+                # a screen route, e.g. /collect; the pickup station's screen is its own page
+                page = 'pickup.html' if rel == 'pickup' or rel.startswith('pickup/') else 'index.html'
+                path = os.path.join(ui_dir, page)
             if not os.path.isfile(path):
                 return self.reply(404, b'{"error": "No index.html: build kiosk-app first."}')
             with open(path, 'rb') as f:
                 data = f.read()
             kind = mimetypes.guess_type(path)[0] or 'application/octet-stream'
             # hashed asset names change with each build; index.html must always be fresh
-            cache = 'no-cache' if path.endswith('index.html') else 'public, max-age=31536000, immutable'
+            cache = 'no-cache' if path.endswith('.html') else 'public, max-age=31536000, immutable'
             self.reply(200, data, kind, [('Cache-Control', cache)])
 
         def route(self):
