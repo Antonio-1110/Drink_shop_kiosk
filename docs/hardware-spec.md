@@ -1,6 +1,6 @@
 # Autonomous tea shop hardware spec
 
-Draft, 6 Nov 2026. The editable version lives in Claude Docs: https://claude.ai/artifact/NEbT8XGmGy2NpswZawoaZ6 (this file is a snapshot).
+Draft, 6 Nov 2026, rail machine added 22 Dec 2026. The editable version lives in Claude Docs: https://claude.ai/artifact/NEbT8XGmGy2NpswZawoaZ6 (this file is a snapshot).
 
 ## Summary
 
@@ -11,16 +11,84 @@ Every requirement is tied to what the software already does: the Django backend,
 The shop runs as five parts:
 
 1. **Ordering station**: touchscreen, kiosk computer, QR scanner, payment terminal.
-2. **Drink machine**: cup drop, tea brewing, liquid dosing, pearls, ice, sealing, delivery to pickup.
+2. **Drink machine**: cup drop, tea brewing, liquid dosing, ice, sealing, delivery to pickup.
 3. **Cold storage**: chiller with temperature probes that lock dairy drinks above 4 °C.
 4. **Edge controller**: one computer running the edge service that drives the machine and talks to the backend.
 5. **Site services**: power, water in and out, network, CCTV.
 
 Prices, models and regulator details are from memory and approximate. Check each one with the supplier or agency before ordering.
 
+## Linear rail machine
+
+The direction since 22 Dec 2026 is a tea shop with no solid toppings. One cup rides a weighing carrier along a straight rail, and the machine brews and flushes its own tea. The [3D model](https://claude.ai/artifact/8snKj6KtseatZkCAzRvf73) is to scale: 2.2 m wide, 0.75 m deep, 2.05 m tall. It is a concept, not a drawing to build from: sizes of bought parts are typical ones, and an engineer has to check it.
+
+### Stations along the rail
+
+| Position from left end | Station | What happens | Estimated time |
+| --- | --- | --- | --- |
+| 160 mm | Cups | One cup drops onto the carrier, and the scale is zeroed | 2 s |
+| 500 mm | Ice | Ice falls straight from a maker above the rail, by weight | 5 s |
+| 700 mm | Syrup | Metered by pump turns, checked by weight | 4 s |
+| 900 mm | Tea | Poured from cold tanks, by weight | 8 s |
+| 1,120 mm | Milk | Poured by weight, from the fridge directly below | 5 s |
+| 1,340 mm | Sealer | A split ring closes under the cup rim and film is pressed on | 6 s |
+| 1,595 to 1,855 mm | Pickup | A pusher slides the cup into one of three lockers, two cups deep | 3 s |
+| 1,985 mm | Reject | Failed or uncollected cups drop into a bin | 3 s |
+
+One milk tea takes about 45 to 50 s with the carrier's moves, against the 90 s limit. Calculated from assumed pump speeds, not measured.
+
+### Rules the machine has to follow
+
+- **Pour fast, then slow.** At 40 mL/s, 4 to 8 g of tea is still in the air when the pump stops; at 8 mL/s, 1 to 2 g. The last 15 mL pours slowly.
+- **Move gently.** At 1 m/s² a drink sloshes about 9 mm; a full large cup with ice has about 18 mm to spare. At 2 m/s² it could spill.
+- **Keep the sealing force off the scale.** The ring lifts the cup clear of the tray before the press comes down.
+- **Chill the tea before it reaches the ice.** 250 mL at 85 °C would melt all 150 g of ice, so each brewer drains into a cooled tank.
+- **Mix the drink.** Nothing in this layout shakes the cup. Either the tea stream mixes the syrup in, or the customer shakes the sealed cup. Test early.
+
+### Tea
+
+Three teas, each with its own 3 L brewer, cold tank and dump valve. Old tea goes to the drain on a timer, then the tank is rinsed. CDC advice for iced tea: brew at 195 °F (about 90 °C) for 3 to 5 minutes, keep no longer than 8 hours, clean the brewer daily ([Food Safety News](https://www.foodsafetynews.com/2010/06/did-you-know-iced-tea-safety)). Our 4-hour limit is stricter. Removing spent leaf without a person is not designed yet.
+
+### Cleaning the milk line in place
+
+Clean-in-place can manage the milk line, if the machine is designed around it.
+
+| Need | Figure |
+| --- | --- |
+| Speed of the cleaning liquid | 1.5 to 3 m/s in dairy pipes ([Tetra Pak](https://dairyprocessinghandbook.tetrapak.com/chapter/cleaning-dairy-equipment)): about 2.5 L/min in a 6 mm line, 4.5 L/min in 8 mm |
+| Dairy cycle for cold pipes | Warm rinse 3 min, alkaline detergent at 75 °C 10 min, rinse 3 min, sanitise 5 min (same source) |
+| Water per clean | About 20 to 30 L for one 6 mm line |
+| Time | About 25 to 30 min with no milk drinks, once a day at the quietest hour |
+
+- **The pump is the catch.** A normal peristaltic pump pinches its tube shut and blocks the cleaning flow. Use a head that lifts off the tube, or a bypass.
+- **The dock closes the loop**, sliding under the nozzles so their tips are washed too.
+- **Milk stays shut off by valves.** The loop starts at the milk container's connector, and a final rinse check has to pass before milk flows again.
+- **People still** swap milk, wipe the outside of the nozzles, refill detergent and replace tubes.
+- **Water and a drain matter.** One clean fills more than half of the 40 L waste tank, so the site should have mains water and a floor drain.
+
+### What SFA asks of vending machines
+
+SFA's [requirements](https://www.sfa.gov.sg/docs/default-source/default-document-library/vending-machine-licensing-requirments.pdf): chilled food below 5 °C, automatic shut-down when storage conditions drift or power fails, a thermometer visible from outside, self-closing dispensing covers, 30 days of records per machine. The [proposal guide](https://www.sfa.gov.sg/docs/default-source/default-document-library/general-guide-for-vending-machine-business-proposal.pdf) asks for a machine layout, a step-by-step flow and how nozzles and tubing are cleaned. Which licence fits is still to be confirmed.
+
+### Effect on the menu and break-even
+
+It can make the milk tea, oat latte, passion fruit tea, lemon tea (juice, not slices) and plain iced tea. It can't make the pearl milk, smoothie or iced latte on the demo menu. With only those five, at their current relative shares, the business plan model still breaks even at about 73 cups a day.
+
+### Still open
+
+- One cup size or two: one means one cup stack and no sealer height change.
+- Three lockers or six: the software is set up for six; each extra adds 130 mm of width.
+- Purée needs chilling and its own cleaning, and seeds can block a nozzle.
+- Cups and tea leaf load at about 2 m, which needs a step or a lower layout.
+- One rail jam stops the shop, so the carrier and motor should swap out in minutes.
+
+### First prototype
+
+One milk line with its pump, weighing carrier and cleaning loop. Pour 20 doses of 30, 80 and 250 mL, aiming for ±3% or 2 g. Run milk for a week with a daily clean, then have a lab test swabs of the nozzle and pump tube.
+
 ## Subsystems to build and prototype
 
-The shop splits into 13 subsystems, each buildable and testable on its own bench before joining. The Claude Doc has a diagram of how they connect: the cup goes S6 cup drop → S7 ice → S8 toppings → S3 liquids → S9 sealer → S10 pickup; S4 cold storage and S5 tea brewer feed S3; S1 edge controller drives everything; S2 ordering station, S13 payments and the backend sit above it; S11 stock sensors and S12 cleaning run alongside.
+The shop splits into 12 subsystems (S8, toppings, was dropped), each buildable and testable on its own bench before joining. The Claude Doc has a diagram of how they connect: the cup goes S6 cup drop → S7 ice → S3 liquids → S9 sealer → S10 pickup; S4 cold storage and S5 tea brewer feed S3; S1 edge controller drives everything; S2 ordering station, S13 payments and the backend sit above it; S11 stock sensors and S12 cleaning run alongside.
 
 | Order | Subsystem | What the prototype proves | Bench build | Done when |
 | --- | --- | --- | --- | --- |
@@ -30,7 +98,6 @@ The shop splits into 13 subsystems, each buildable and testable on its own bench
 | 4 | S3 Liquid dosing, 4–8 channels | Several liquids, no cross-contamination | Manifold or nozzle cluster | A backend recipe (tea + milk + syrup) dispensed correctly |
 | 5 | S6 Cup drop and transfer | One cup at a time, always in place | Cup stack, release, rail or turntable, cup sensor | 100 cups per size with no jams |
 | 6 | S7 Ice | Ice by weight at five levels | Insulated hopper, auger, load cell | 0–150 g within ±10 g |
-| 7 | S8 Toppings | Pearls portioned without clumping | Hopper with rotary valve or auger | 50 portions within ±10% |
 | 8 | S9 Sealer | Leak-free seal at line speed | Off-the-shelf sealer triggered by S1 | Shake test passes; film-out and jam reported |
 | 9 | S10 Pickup | Only the right customer gets the cup | Motorised flap, cup sensor, scanner, Collect screen | Valid code opens the right slot, wrong code doesn't, cup-taken sensed |
 | 10 | S5 Tea brewer | Consistent, chilled, time-limited tea | Boiler, brew vessel, chiller coil or ice bath | Same strength over 5 batches; old batches discarded |
@@ -111,10 +178,10 @@ Build 1, 2, 3 and 8 first.
 | --- | --- | --- | --- |
 | 1 | Buy or build the drink machine | Buy a commercial automated tea machine and integrate it; build from parts; hybrid | Buy a commercial dosing/sealing core with an open control interface, build the edge service around it |
 | 2 | Site type | Indoor kiosk in a mall or MRT; standalone vending unit; small shopfront | Indoor kiosk |
-| 3 | Pearls | Cook fresh on site; ready-to-use packaged pearls | Packaged ready-to-use pearls first |
+| 3 | Pearls | Cook fresh on site; ready-to-use packaged pearls | Current aim (22 Dec 2026): no solid toppings, so no pearls |
 | 4 | Fresh milk or UHT/creamer | Fresh dairy (needs the 4 °C lock); UHT or non-dairy creamer | Support fresh milk, keep a UHT fallback |
 | 5 | Payment terminal | Acquirer terminal (NETS, card, PayNow, GrabPay); screen QR only | One unattended acquirer terminal plus on-screen SGQR; can wait |
-| 6 | Pickup design | Single window; carousel or lockers | Window plus 4 to 6 holding slots |
+| 6 | Pickup design | Single window; carousel or lockers | Lockers in a row along the end of the rail; the rail model has three, two cups deep, plus a reject bay |
 | 7 | When a phone pre-order starts | As soon as paid; when the customer scans | Start on scan |
 | 8 | Network backup | Fibre/Wi-Fi only; plus 4G/5G router | Add 4G failover |
 | 9 | Shop name and branding | Still "Tea House" placeholder | Needed for cabinet wrap and licences |
@@ -136,7 +203,7 @@ The 1-minute idle timeout is in software, so no presence sensor is needed.
 
 Makes any recipe the backend sends, one cup at a time, in 90 s or less, and reports each order as PREPARING, READY or FAILED. A drink is a list of ingredients in mL, worked out from size (360 or 500 mL liquid), sugar level and ice level (0/25/50/75/100%).
 
-Stations in order: cup drop → ice → toppings → liquids → sealing → handoff to pickup.
+Stations in order: cup drop → ice → liquids → sealing → handoff to pickup.
 
 | Module | Requirement |
 | --- | --- |
@@ -144,8 +211,6 @@ Stations in order: cup drop → ice → toppings → liquids → sealing → han
 | Tea brewing | Hot water 85 to 98 °C, 2 to 4 tea bases, batch brew to chilled holding tanks, holding time limit (e.g. 4 h) with auto discard |
 | Liquid dosing | 8 to 16 channels, peristaltic or gear pumps with flow meters, ±3% or 2 mL, handles viscosity ratings 1 to 4 |
 | Sweetener | Dedicated syrup channel, 30 mL (small) / 40 mL (large) at 100% sugar, linear to 0% |
-| Toppings | 2 to 4 hoppers, portion by weight or volume |
-| Pearl cooker (optional) | Auto cooker 1 to 2 kg/batch with timer and discard logging, only if decision 3 picks fresh cooking |
 | Ice | Ice maker 80 to 150 kg/day, dispense by weight |
 | Sealer | Auto film sealer, film-out and jam sensors, 3 to 5 s per cup |
 | Cleaning | Clean-in-place cycle, logged (backend field `last_cip_cleaned_at`) |
@@ -173,7 +238,6 @@ Sensors cross-check the backend's order-based stock count and warn before someth
 | What | Sensor | Target |
 | --- | --- | --- |
 | Liquid containers | Load cell under each container | ±20 g |
-| Topping hoppers | Load cell or ultrasonic level | ±5% |
 | Cups | Stack sensor per size | warn at 20 cups |
 | Sealing film | Roll-end sensor | warn at about 50 seals |
 | Ice bin | Level sensor | low-ice warning |
