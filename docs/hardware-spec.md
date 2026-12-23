@@ -47,7 +47,23 @@ One milk tea takes about 45 to 50 s with the carrier's moves, against the 90 s l
 
 ### Tea
 
-One brewer makes all three teas in batches of 1.5 to 4 L, in its own cabinet beside the rail machine ([build guide](https://claude.ai/artifact/KsVxLx5HnjKHK5VRrArmhr), [3D model](https://claude.ai/artifact/WXZ5MPsHmhFKd1ajj6Sstj)). It weighs the leaf, steeps, drains, turns the pot over a bin, flushes the filter, then chills the tea with tap water and an ice bank. A 4 L batch takes about 18 minutes by calculation. Each tea has two 4.5 L cold tanks in the milk fridge, one serving and one filling. Old tea goes to the drain on a timer, then the tank is rinsed. The rail machine model still shows the earlier three brewers. CDC advice for iced tea: brew at 195 °F (about 90 °C) for 3 to 5 minutes, keep no longer than 8 hours, clean the brewer daily ([Food Safety News](https://www.foodsafetynews.com/2010/06/did-you-know-iced-tea-safety)). We now plan for that 8-hour limit, with the tea at 5 °C or below, instead of our earlier 4 hours. In a simulation of 75 cups a day with a guessed customer pattern, that takes about 12 batches and pours away about 15 L. Tipping the leaf out is designed but not tested, so it is the first thing to prototype.
+One brewer makes all three teas in batches of 1.5 to 4 L, in its own cabinet beside the rail machine ([build guide](https://claude.ai/artifact/KsVxLx5HnjKHK5VRrArmhr), [3D model](https://claude.ai/artifact/WXZ5MPsHmhFKd1ajj6Sstj)). It weighs the leaf, steeps, drains, turns the pot over a bin, flushes the filter, then chills the tea with tap water and an ice bank. A 4 L batch takes about 18 minutes by calculation. Each tea has two 4.5 L cold tanks, one serving and one filling. Old tea goes to the drain on a timer, then the tank is rinsed. CDC advice for iced tea: brew at 195 °F (about 90 °C) for 3 to 5 minutes, keep no longer than 8 hours, clean the brewer daily ([Food Safety News](https://www.foodsafetynews.com/2010/06/did-you-know-iced-tea-safety)). We now plan for that 8-hour limit, with the tea at 5 °C or below, instead of our earlier 4 hours. In a simulation of 75 cups a day with a guessed customer pattern, that takes about 12 batches and pours away about 15 L. Tipping the leaf out is designed but not tested, so it is the first thing to prototype.
+
+### Separate milk and tea compartments
+
+| | Milk compartment | Tea compartment |
+| --- | --- | --- |
+| Holds | Milk, oat milk, purée, lemon | Six 4.5 L tea tanks |
+| Opened by staff | Daily, to swap packs | Not for restocking |
+| Cooling | Its own fridge below the deck | Insulated box above the tea nozzle, cooled by ice water from the brewer cabinet |
+| Restock | Two pull-out trays, two packs of each milk so sales continue during a swap | Filled by the brewer |
+| Cleaning | Milk line and oat line, each in its own loop, about 21 min | Pot, coils, tanks and nozzle in one loop, about 34 min |
+| Hot water | 8 L heater in the rail machine | 10 L boiler in the brewer |
+
+- **One supply, separate loops.** All loops run in the same 3 to 4 AM hour and share the detergent and sanitiser stock. Chemicals drop into each loop through an air gap, and used detergent is never shared, so milk, oat and tea can't mix.
+- **The tea compartment needs its own temperature probe**, and tea sales should stop above 5 °C. The dairy lock covers only the milk compartment. The backend doesn't have the second reading yet.
+- **Tea is chilled through a jacket, not a coil inside the ice.** The ice water drains back before the hot wash, which would otherwise melt about 8 kg of ice in 5 min.
+- Times, water and heat are calculated, not tested.
 
 ### Cleaning the milk line in place
 
@@ -64,7 +80,7 @@ Clean-in-place can manage the milk line, if the machine is designed around it.
 - **The dock closes the loop**, sliding under the nozzles so their tips are washed too.
 - **Milk stays shut off by valves.** The loop starts at the milk container's connector, and a final rinse check has to pass before milk flows again.
 - **People still** swap milk, wipe the outside of the nozzles, refill detergent and replace tubes.
-- **Water and a drain matter.** One clean fills more than half of the 40 L waste tank, so the site should have mains water and a floor drain.
+- **Water and a drain are needed.** The whole nightly clean uses about 75 L (tea 33 L, milk and oat 21 L each), more than the 40 L waste tank holds. The site needs mains water and a floor drain.
 
 ### What SFA asks of vending machines
 
@@ -78,7 +94,7 @@ It can make the milk tea, oat latte, passion fruit tea, lemon tea (juice, not sl
 
 - One cup size or two: one means one cup stack and no sealer height change.
 - Three lockers or six: the software is set up for six; each extra adds 130 mm of width.
-- Purée needs chilling and its own cleaning, and seeds can block a nozzle.
+- Purée and lemon now sit in the milk compartment, but how their lines are cleaned is open, and seeds can block a nozzle.
 - Cups load at about 2 m, which needs a step or a lower layout. Tea leaf now loads at about 1.4 m in the brewer cabinet.
 - One rail jam stops the shop, so the carrier and motor should swap out in minutes.
 
