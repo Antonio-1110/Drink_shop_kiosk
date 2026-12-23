@@ -53,15 +53,15 @@ One brewer makes all three teas in batches of 1.5 to 4 L, in its own cabinet bes
 
 | | Milk compartment | Tea compartment |
 | --- | --- | --- |
-| Holds | Milk, and oat milk if it is sold | Six 4.5 L tea tanks |
+| Holds | Fresh milk | Six 4.5 L tea tanks |
 | Opened by staff | Daily, to swap packs | Not for restocking |
 | Cooling | Its own fridge below the deck | Insulated box above the tea nozzle, cooled by ice water from the brewer cabinet |
-| Restock | One pull-out tray, two packs of each milk so sales continue during a swap | Filled by the brewer |
-| Cleaning | Milk line and oat line, each in its own loop, about 21 min | Pot, coils, tanks and nozzle in one loop, about 34 min |
+| Restock | One pull-out tray, two milk packs so sales continue during a swap | Filled by the brewer |
+| Cleaning | Milk line in its own loop, about 21 min | Pot, coils, tanks and nozzle in one loop, about 34 min |
 | Hot water | 8 L heater in the rail machine | 10 L boiler in the brewer |
 
-- **One supply, separate loops.** All loops run in the same 3 to 4 AM hour and share the detergent and sanitiser stock. Chemicals drop into each loop through an air gap, and used detergent is never shared, so milk, oat and tea can't mix.
-- **Oat milk is an optional kit**: its own packs, pump, nozzle and wash pot. Without it, half the tray, the pump position and the second nozzle stay free for a second milk later.
+- **One supply, separate loops.** Both loops run in the same 3 to 4 AM hour and share the detergent and sanitiser stock. Chemicals drop into each loop through an air gap, and used detergent is never shared, so milk and tea can't mix.
+- **There is room for a second milk later.** The shop launches without oat milk. Half the tray, a pump position, a capped second nozzle and space for a second wash pot stay free.
 - **The tea compartment needs its own temperature probe**, and tea sales should stop above 5 °C. The dairy lock covers only the milk compartment. The backend doesn't have the second reading yet.
 - **Tea is chilled through a jacket, not a coil inside the ice.** The ice water drains back before the hot wash, which would otherwise melt about 8 kg of ice in 5 min.
 - Times, water and heat are calculated, not tested.
@@ -81,7 +81,7 @@ Clean-in-place can manage the milk line, if the machine is designed around it.
 - **The dock closes the loop**, sliding under the nozzles so their tips are washed too.
 - **Milk stays shut off by valves.** The loop starts at the milk container's connector, and a final rinse check has to pass before milk flows again.
 - **People still** swap milk, wipe the outside of the nozzles, refill detergent and replace tubes.
-- **Water and a drain are needed.** The whole nightly clean uses about 54 L (tea 33 L, milk 21 L), or 75 L with an oat milk line, more than the 40 L waste tank holds. The site needs mains water and a floor drain.
+- **Water and a drain are needed.** The whole nightly clean uses about 54 L (tea 33 L, milk 21 L), more than the 40 L waste tank holds. The site needs mains water and a floor drain.
 
 ### What SFA asks of vending machines
 
@@ -89,7 +89,7 @@ SFA's [requirements](https://www.sfa.gov.sg/docs/default-source/default-document
 
 ### Effect on the menu and break-even
 
-Without purée and lemon, it can make three of the eight demo menu drinks: Classic Milk Tea, Oolong Oat Latte and Iced Oolong Tea. Without oat milk it makes two. The business plan model breaks even at about 68 cups a day with the three and 71 with the two, against 73 for the full menu. That assumes they keep their relative shares and that customers don't leave because the menu is short: the three are 38% of the full menu's assumed sales, the two 28%. Green tea is now used by no demo drink; it could make a green milk tea and a plain iced green tea without new hardware.
+Without purée, lemon and oat milk, it can make two of the eight demo menu drinks: Classic Milk Tea and Iced Oolong Tea. The business plan model breaks even at about 71 cups a day with those two, against 73 for the full menu. That assumes they keep their relative shares and that customers don't leave because the menu is short. The two are 28% of the full menu's assumed sales, so the menu needs new drinks. Black, green and oolong tea, each plain or with milk, would give six without new hardware.
 
 ### Still open
 
