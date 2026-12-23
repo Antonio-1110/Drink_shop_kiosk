@@ -47,7 +47,7 @@ One milk tea takes about 45 to 50 s with the carrier's moves, against the 90 s l
 
 ### Tea
 
-One brewer makes all three teas in 2 L batches, in its own cabinet beside the rail machine ([build guide](https://claude.ai/artifact/KsVxLx5HnjKHK5VRrArmhr), [3D model](https://claude.ai/artifact/WXZ5MPsHmhFKd1ajj6Sstj)). It weighs the leaf, steeps, drains, turns the pot over a bin, flushes the filter, then chills the tea with tap water and an ice bank. A batch takes about 17 minutes by calculation. Each tea has two cold tanks in the milk fridge, one serving and one filling. Old tea goes to the drain on a timer, then the tank is rinsed. The rail machine model still shows the earlier three brewers. CDC advice for iced tea: brew at 195 °F (about 90 °C) for 3 to 5 minutes, keep no longer than 8 hours, clean the brewer daily ([Food Safety News](https://www.foodsafetynews.com/2010/06/did-you-know-iced-tea-safety)). Our 4-hour limit is stricter, and pours away about 20 L a day at 75 cups in a simulation with a guessed customer pattern. Tipping the leaf out is designed but not tested, so it is the first thing to prototype.
+One brewer makes all three teas in batches of 1.5 to 4 L, in its own cabinet beside the rail machine ([build guide](https://claude.ai/artifact/KsVxLx5HnjKHK5VRrArmhr), [3D model](https://claude.ai/artifact/WXZ5MPsHmhFKd1ajj6Sstj)). It weighs the leaf, steeps, drains, turns the pot over a bin, flushes the filter, then chills the tea with tap water and an ice bank. A 4 L batch takes about 18 minutes by calculation. Each tea has two 4.5 L cold tanks in the milk fridge, one serving and one filling. Old tea goes to the drain on a timer, then the tank is rinsed. The rail machine model still shows the earlier three brewers. CDC advice for iced tea: brew at 195 °F (about 90 °C) for 3 to 5 minutes, keep no longer than 8 hours, clean the brewer daily ([Food Safety News](https://www.foodsafetynews.com/2010/06/did-you-know-iced-tea-safety)). We now plan for that 8-hour limit, with the tea at 5 °C or below, instead of our earlier 4 hours. In a simulation of 75 cups a day with a guessed customer pattern, that takes about 12 batches and pours away about 15 L. Tipping the leaf out is designed but not tested, so it is the first thing to prototype.
 
 ### Cleaning the milk line in place
 
@@ -208,7 +208,7 @@ Stations in order: cup drop → ice → liquids → sealing → handoff to picku
 | Module | Requirement |
 | --- | --- |
 | Cup dispenser | 2 sizes (about 500 and 700 mL PP cups, 90/95 mm rim), 150+ cups per size, cup-present sensor, jam detection |
-| Tea brewing | Hot water 85 to 98 °C, 2 to 4 tea bases, batch brew to chilled holding tanks, holding time limit (e.g. 4 h) with auto discard |
+| Tea brewing | Hot water 85 to 98 °C, 2 to 4 tea bases, batch brew to chilled holding tanks, holding time limit (8 h) with auto discard |
 | Liquid dosing | 8 to 16 channels, peristaltic or gear pumps with flow meters, ±3% or 2 mL, handles viscosity ratings 1 to 4 |
 | Sweetener | Dedicated syrup channel, 30 mL (small) / 40 mL (large) at 100% sugar, linear to 0% |
 | Ice | Ice maker 80 to 150 kg/day, dispense by weight |
