@@ -35,7 +35,7 @@ The direction since 22 Dec 2026 is a tea shop with no solid toppings. One cup ri
 | 1,595 to 1,855 mm | Pickup | A pusher slides the cup into one of three lockers, two cups deep | 3 s |
 | 1,985 mm | Reject | Failed or uncollected cups drop into a bin | 3 s |
 
-One milk tea takes about 45 to 50 s with the carrier's moves, against the 90 s limit. Calculated from assumed pump speeds, not measured.
+One milk tea takes about 45 to 50 s with the carrier's moves, or about 65 to 70 s with the proposed mixer, against the 90 s limit. Calculated from assumed pump speeds, not measured.
 
 ### Rules the machine has to follow
 
@@ -43,7 +43,7 @@ One milk tea takes about 45 to 50 s with the carrier's moves, against the 90 s l
 - **Move gently.** At 1 m/s² a drink sloshes about 9 mm; a full large cup with ice has about 18 mm to spare. At 2 m/s² it could spill.
 - **Keep the sealing force off the scale.** The ring lifts the cup clear of the tray before the press comes down.
 - **Chill the tea before it reaches the ice.** 250 mL at 85 °C would melt all 150 g of ice, so the brewer chills each batch to 5 °C before it reaches a cold tank.
-- **Mix the drink.** Nothing in this layout shakes the cup. Either the tea stream mixes the syrup in, or the customer shakes the sealed cup. Test early.
+- **Mix the drink.** Test by hand first whether pouring alone mixes the drink; if it does, no mixer is needed. If not, the proposed mixer lifts the sealed cup behind the lockers, just after the sealer, and turns it end over end 8 times at about 40 turns a minute, so nothing touches the drink. It adds about 19 s and no length. Calculated, not tested; the seal must hold upside down, and it still needs a drip tray, a leak check by weight, and a guard with a door switch. Not for hot drinks. Comparison and hand test: [mixer options](https://claude.ai/artifact/D6ocpC2rhhfdyCg2tGFbdD).
 
 ### Tea
 
