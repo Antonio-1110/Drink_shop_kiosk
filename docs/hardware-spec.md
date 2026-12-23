@@ -42,12 +42,12 @@ One milk tea takes about 45 to 50 s with the carrier's moves, against the 90 s l
 - **Pour fast, then slow.** At 40 mL/s, 4 to 8 g of tea is still in the air when the pump stops; at 8 mL/s, 1 to 2 g. The last 15 mL pours slowly.
 - **Move gently.** At 1 m/s² a drink sloshes about 9 mm; a full large cup with ice has about 18 mm to spare. At 2 m/s² it could spill.
 - **Keep the sealing force off the scale.** The ring lifts the cup clear of the tray before the press comes down.
-- **Chill the tea before it reaches the ice.** 250 mL at 85 °C would melt all 150 g of ice, so each brewer drains into a cooled tank.
+- **Chill the tea before it reaches the ice.** 250 mL at 85 °C would melt all 150 g of ice, so the brewer chills each batch to 5 °C before it reaches a cold tank.
 - **Mix the drink.** Nothing in this layout shakes the cup. Either the tea stream mixes the syrup in, or the customer shakes the sealed cup. Test early.
 
 ### Tea
 
-Three teas, each with its own 3 L brewer, cold tank and dump valve. Old tea goes to the drain on a timer, then the tank is rinsed. CDC advice for iced tea: brew at 195 °F (about 90 °C) for 3 to 5 minutes, keep no longer than 8 hours, clean the brewer daily ([Food Safety News](https://www.foodsafetynews.com/2010/06/did-you-know-iced-tea-safety)). Our 4-hour limit is stricter. Removing spent leaf without a person is not designed yet.
+One brewer makes all three teas in 2 L batches, in its own cabinet beside the rail machine ([build guide](https://claude.ai/artifact/KsVxLx5HnjKHK5VRrArmhr), [3D model](https://claude.ai/artifact/WXZ5MPsHmhFKd1ajj6Sstj)). It weighs the leaf, steeps, drains, turns the pot over a bin, flushes the filter, then chills the tea with tap water and an ice bank. A batch takes about 17 minutes by calculation. Each tea has two cold tanks in the milk fridge, one serving and one filling. Old tea goes to the drain on a timer, then the tank is rinsed. The rail machine model still shows the earlier three brewers. CDC advice for iced tea: brew at 195 °F (about 90 °C) for 3 to 5 minutes, keep no longer than 8 hours, clean the brewer daily ([Food Safety News](https://www.foodsafetynews.com/2010/06/did-you-know-iced-tea-safety)). Our 4-hour limit is stricter, and pours away about 20 L a day at 75 cups in a simulation with a guessed customer pattern. Tipping the leaf out is designed but not tested, so it is the first thing to prototype.
 
 ### Cleaning the milk line in place
 
@@ -79,7 +79,7 @@ It can make the milk tea, oat latte, passion fruit tea, lemon tea (juice, not sl
 - One cup size or two: one means one cup stack and no sealer height change.
 - Three lockers or six: the software is set up for six; each extra adds 130 mm of width.
 - Purée needs chilling and its own cleaning, and seeds can block a nozzle.
-- Cups and tea leaf load at about 2 m, which needs a step or a lower layout.
+- Cups load at about 2 m, which needs a step or a lower layout. Tea leaf now loads at about 1.4 m in the brewer cabinet.
 - One rail jam stops the shop, so the carrier and motor should swap out in minutes.
 
 ### First prototype
@@ -100,7 +100,7 @@ The shop splits into 12 subsystems (S8, toppings, was dropped), each buildable a
 | 6 | S7 Ice | Ice by weight at five levels | Insulated hopper, auger, load cell | 0–150 g within ±10 g |
 | 8 | S9 Sealer | Leak-free seal at line speed | Off-the-shelf sealer triggered by S1 | Shake test passes; film-out and jam reported |
 | 9 | S10 Pickup | Only the right customer gets the cup | Motorised flap, cup sensor, scanner, Collect screen | Valid code opens the right slot, wrong code doesn't, cup-taken sensed |
-| 10 | S5 Tea brewer | Consistent, chilled, time-limited tea | Boiler, brew vessel, chiller coil or ice bath | Same strength over 5 batches; old batches discarded |
+| 10 | S5 Tea brewer | Consistent, chilled, time-limited tea | Boiler, tilting pot, tap water coil, ice bank | Same strength over 5 batches; old batches discarded |
 | 11 | S11 Stock sensors | Measured levels match backend count | Load cells under 2–3 containers | Drift over a day stays within margin |
 | 12 | S12 Cleaning, water, waste | Automatic line rinse | Pump through dosing lines, waste tank + level sensor | Rinse after dairy runs and is logged |
 | 13 | S2 Ordering + S13 Payments | Customer-facing hardware | Touchscreen, kiosk PC, scanner; terminal later | Full order from screen with scanned pickup |
