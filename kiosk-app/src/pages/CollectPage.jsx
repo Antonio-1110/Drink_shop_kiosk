@@ -8,23 +8,7 @@ const PIN_LENGTH = 6;
 // how long a result stays on screen before the page is ready for the next customer
 const RESULT_MS = 8000;
 
-// what each backend answer means for the customer at the machine
-const FAILURES = {
-    not_paid: ['warn', 'notPaid'],
-    cancelled: ['warn', 'cancelled'],
-    // the machine's own steps (from the backend's drink-making statuses)
-    preparing: ['warn', 'preparing'],
-    failed: ['error', 'failed'],
-    refunding: ['error', 'failed', 'refunding'],
-    already_collected: ['warn', 'already'],
-    not_found: ['error', 'notFound'],
-};
-
-function describeFailure(err) {
-    if (err.status === 429) return { tone: 'warn', title: 'collect.tooManyTitle', text: 'collect.tooManyText' };
-    const [tone, name, textName = name] = FAILURES[err.data?.reason] ?? ['error', 'error'];
-    return { tone, title: `collect.${name}Title`, text: `collect.${textName}Text` };
-}
+import { describeFailure } from '../pickup/pickupLogic';
 
 function CollectPage() {
     const t = useT();
@@ -40,13 +24,13 @@ function CollectPage() {
         if (!code || busy) return;
         setBusy(true);
         try {
-            const order = await collectOrder(code);
-            const drinks = t('cart.drinks', { count: order.items.length });
+            const reply = await collectOrder(code);
+            const number = reply.order.number;
             // with pickup lockers the code opens the customer's locker; the pickup station follows the door
-            const lockers = (order.unlocks ?? []).map((u) => u.locker).join(t('pickup.and'));
+            const lockers = (reply.unlocks ?? []).map((u) => u.locker).join(t('pickup.and'));
             setResult(lockers
-                ? { tone: 'ok', title: 'pickup.openingTitle', text: 'collect.lockerText', vars: { numbers: lockers, id: order.id, drinks } }
-                : { tone: 'ok', title: 'collect.okTitle', text: 'collect.okText', vars: { id: order.id, drinks } });
+                ? { tone: 'ok', title: 'pickup.openingTitle', text: 'collect.lockerText', vars: { numbers: lockers, number } }
+                : { tone: 'ok', title: 'collect.okTitle', text: 'collect.okText', vars: { number } });
         } catch (err) {
             setResult(describeFailure(err));
         } finally {

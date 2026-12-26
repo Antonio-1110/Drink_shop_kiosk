@@ -2,8 +2,10 @@
 
 - Serves the built kiosk UI (kiosk-app/dist) with a fallback to index.html for its routes, and the
   pickup station screen (pickup.html) at /pickup for the locker wall's own screen.
-- Forwards /api/... to the cloud backend without the /api prefix, like the Vite dev proxy, so the
-  screen sees one origin. The kiosk key is not added: the screen orders like any customer.
+- Forwards /api/<path> to the base as /v1/<path> (a path that already starts /api/v1 isn't doubled), so the
+  screen sees one origin. The machine key is not added: the screen orders like any customer, with its own
+  X-Order-Token and Idempotency-Key. X-Forwarded-For carries the screen's caller, so the base's rate limits
+  count each phone or customer, not the edge.
 - GET /edge/status says whether the edge is online, the dairy lock and the module states, so the
   screen can show "temporarily closed" when the edge can't reach the backend.
 """
@@ -17,8 +19,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 logger = logging.getLogger('edge.server')
 
-FORWARD_REQUEST = ('Content-Type', 'Accept', 'Accept-Language', 'Authorization', 'Cookie', 'X-CSRFToken')
+FORWARD_REQUEST = ('Content-Type', 'Accept', 'Accept-Language', 'Authorization', 'Cookie', 'X-CSRFToken',
+                   'X-Order-Token', 'Idempotency-Key')
 FORWARD_REPLY = ('Content-Type', 'Set-Cookie', 'Cache-Control', 'Location', 'Retry-After')
+
+
+def api_path(path):
+    """/api/shops?x=1 -> /v1/shops?x=1; /api/v1/shops is left as /v1/shops."""
+    rest = path[len('/api'):] or '/'
+    return rest if rest == '/v1' or rest.startswith(('/v1/', '/v1?')) else '/v1' + rest
 
 
 def make_handler(backend_url, ui_dir, status=None, timeout=15.0):
@@ -45,7 +54,8 @@ def make_handler(backend_url, ui_dir, status=None, timeout=15.0):
             length = int(self.headers.get('Content-Length') or 0)
             body = self.rfile.read(length) if length else None
             headers = {h: self.headers[h] for h in FORWARD_REQUEST if self.headers.get(h)}
-            url = backend_url + (self.path[len('/api'):] or '/')
+            headers['X-Forwarded-For'] = ', '.join(filter(None, [self.headers.get('X-Forwarded-For'), self.client_address[0]]))
+            url = backend_url + api_path(self.path)
             req = urllib.request.Request(url, data=body, method=self.command, headers=headers)
             try:
                 try:

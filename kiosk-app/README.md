@@ -1,19 +1,20 @@
 # Kiosk app
 
-The touchscreen ordering UI customers use at the kiosk. React 19 + Vite, talking to the Django
-backend in `kiosk_backend/`.
+The touchscreen ordering UI customers use at the kiosk. React 19 + Vite, talking to the shared
+base backend (orders, menus, payments, machines; its `/v1` API).
 
 ## Run it
 
-The easiest way is `./dev.sh` from the repo root, which starts the backend too. To run only this app:
+Start the base first (a practice copy listens on http://localhost:8097). Then:
 
 ```
 npm ci
 npm run dev        # http://localhost:5173
 ```
 
-It expects the backend on http://localhost:8000. In development Vite forwards every `/api/...`
-request there (see `vite.config.js`), so the browser only ever talks to one origin.
+In development Vite forwards every `/api/...` request to the base (`/api/v1/...` becomes `/v1/...`, see
+`vite.config.js`), so the browser only ever talks to one origin. The base is `VITE_BACKEND`, by default
+http://localhost:8097.
 
 | Script | What it does |
 | --- | --- |
@@ -29,28 +30,44 @@ Set these in the environment or in a `.env.local` file next to this README.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `VITE_SHOP_ID` | `1` | Which shop's menu and stock this kiosk uses |
-| `VITE_API_BASE` | `/api` | Where the backend is. Set a full URL when the backend isn't behind the Vite proxy |
+| `VITE_BUSINESS` | `demo-kiosk` | The business (slug) this kiosk belongs to |
+| `VITE_SHOP` | `tampines` | Which of its shops (slug) this kiosk orders at. The shop's id is looked up once through `GET shops?business=` and kept; a failed lookup is tried again |
+| `VITE_BACKEND` | `http://localhost:8097` | Where the Vite dev server sends `/api` (dev only) |
+| `VITE_API_BASE` | `/api` | Path prefix of the API in the browser. Set a full URL when the base isn't behind the Vite proxy |
+| `VITE_PUBLIC_BACKEND` | none | The base's address as a customer's phone reaches it. The test bank's QR code is built from it; without it the QR holds this page's own address |
+| `VITE_BRAND_NAME` | `Tea House` | The name in the corner |
 | `VITE_IDLE_TIMEOUT_SECONDS` | `60` | Seconds with no touches before the "Still there?" screen. It then counts down 30 seconds |
 
 ## How an order flows
 
-1. **Menu** (`/`, `/milktea`, `/fruittea`, ...): shows the drinks the shop can still make. The list
-   is fetched again every time the cart changes, so a drink disappears as soon as the cart would use
-   up its last ingredients.
-2. **Cart** (`/cart`): pick size, sugar and ice for each cup, then **Checkout** places the order.
-   If another customer took the last stock in the meantime, the backend answers 409 and the cart
-   names the drinks that are now sold out.
-3. **Payment** (`/payment/:orderId`): shows the PayNow QR code, the amount, the reference and a
-   countdown. The ingredients are held until the countdown ends. The page asks the backend every
-   few seconds whether the order is paid, and switches to "Payment received" or "Order cancelled".
-   **Cancel order** releases the ingredients at once (it sends the `order_token` from step 2).
-   Placing the order also returns a 6-digit pickup PIN and a pickup QR token.
-4. **Collect** (`/collect`, "Collect my order" in the sidebar): the screen at the machine. The
-   customer types their PIN on the keypad, or scans their pickup QR. QR scanners that act as a
-   keyboard work out of the box: the page keeps a hidden input focused and submits on Enter. The
-   screen then shows "Order collected", or says the order isn't paid yet, was already collected,
-   or the code isn't recognised, and goes back to the keypad after 8 seconds.
+Money in the base is a whole number x 100 (`380` is $3.80); the screens turn it into dollars.
+
+1. **Menu** (`/`, `/c<id>`): the shop's menu from `GET shops/<id>/menu`. The sidebar and routes follow the
+   menu's categories (names in the customer's language from `names`, else `name`). A drink is a generic
+   item with option groups (size, sugar, ice, ...: `default`, `min`, `max`, options with `price` and
+   `sold_out`); the options sheet draws whatever groups the item has. Sold-out drinks and options show as
+   sold out. The Nutri-Grade mark comes from `item.info.nutri_grade` (shown for C and D). The menu and the
+   shop's open/closed state are fetched again every 30 seconds. A closed shop shows its calm closed
+   message in place of the drinks.
+2. **Cart** (`/cart`): one line per drink with its choices and a quantity. **Continue to payment** places
+   the order (`POST shops/<id>/orders`, one line per cart line, `channel: kiosk`) with a random
+   idempotency key that is kept while the same cart is sent again, so a retry never makes a second order.
+   The reply's token (for `X-Order-Token`), pickup PIN and pickup QR text travel to the next screen,
+   since the base sends them only once.
+3. **Payment** (`/payment/:orderId`): starts a payment with the shop's first payment method. The reply has
+   either `pay_path` (the test bank: a QR of that page's full address, see `VITE_PUBLIC_BACKEND`) or
+   `qr_text`, with the amount, `expires_at` and `test_mode`. The page asks the base every few seconds
+   whether the order is still `placed`; once it moves on it shows "Thank you", the short order number,
+   and the pickup PIN and QR the customer uses at the pickup station. If the order is `cancelled` it says
+   so. **Cancel order** cancels it at once (`POST orders/<id>/cancel`).
+4. **Collect** (`/collect`, "Collect an app order" in the sidebar) and the **pickup station**
+   (`pickup.html`, or `/pickup` in dev): the customer types the PIN on the keypad, or scans the pickup QR.
+   The code goes to `POST shops/<id>/pickup`. The station shows which locker is opening and follows the
+   door (`GET pickup/unlocks/<id>`: `pending`, `opened`, `failed`). Refusals: `not_found`, `not_ready`,
+   `already_collected`, and 429 for too many tries.
+
+The drink designer ("Design your own") is not available: the base has no custom drinks yet. Its files
+(`DesignerPage.jsx`, `designer.js`) are left in place and unhooked in `App.jsx` and `Sidebar.jsx`.
 
 **Idle timeout.** If nobody touches the screen for 60 seconds, a "Still there?" screen asks whether to
 **Continue** or **Start over** and counts down 30 seconds. Continue keeps the order going. Start over,
@@ -66,24 +83,27 @@ with `useIdlePause(true)` and add timeout clean-up with `useIdleCleanup(fn)` (`s
 
 | Path | What's there |
 | --- | --- |
-| `src/App.jsx` | Routes, cart state, and the menu reload when the cart changes |
-| `src/api.js` | Every call to the backend |
+| `src/App.jsx` | Routes, cart state, and the menu and shop reload |
+| `src/api.js` | Every call to the base: shop lookup, menu, orders, payments, pickup |
+| `src/menu.js` | Reads the menu, picks and prices options, the cart sums, names by language |
+| `src/closed.js` | The closed-shop message, in the customer's language |
 | `src/IdleProvider.jsx`, `src/idleContext.js` | The idle timeout and the hooks pages use to pause it or clean up |
-| `src/menu.js` | Sizes, sugar/ice levels and categories. These mirror the backend's choices, so change both together |
 | `src/pages/` | Menu, cart, payment and collect screens |
-| `src/components/` | Sidebar navigation, drink cards |
+| `src/pickup/` | The pickup station (its own page) |
+| `src/components/` | Sidebar navigation, drink cards, options sheet, QR drawing |
+| `src/baseQuotes.json` | A menu and the base's quotes for it, which `parity.test.js` checks the kiosk's price sums against |
 
-## Backend API
+## Base API used
 
-The endpoints this app uses are described in the backend's API contract,
-[`kiosk_backend/openapi.yaml`](../kiosk_backend/openapi.yaml). With the backend running you can
-also browse it at http://localhost:8000/api/docs/.
+Documented in the base itself (the list is at `/docs/` on the base).
 
 | Call | Used for |
 | --- | --- |
-| `GET /ordering/drinks/?shop_id=&cart=` | Menu of drinks that can still be made |
-| `POST /ordering/log-order/` | Placing the order |
-| `GET /ordering/orders/{id}/paynow-qr/` | Starting the PayNow payment and getting its QR code |
-| `GET /ordering/orders/{id}/status/` | Checking whether the order is paid |
-| `POST /ordering/orders/{id}/cancel/` | The Cancel button |
-| `POST /ordering/pickup/` | Collecting a paid order with its PIN or QR token |
+| `GET /v1/shops?business=` | Finding the shop; whether it is open and why not; its payment methods |
+| `GET /v1/shops/{id}/menu` | The menu |
+| `POST /v1/shops/{id}/orders` | Placing the order |
+| `GET /v1/orders/{id}` | Checking whether the order is paid (`X-Order-Token`) |
+| `POST /v1/orders/{id}/payments` | Starting the payment |
+| `POST /v1/orders/{id}/cancel` | The Cancel button |
+| `POST /v1/shops/{id}/pickup` | Collecting a ready order with its PIN or QR text |
+| `GET /v1/pickup/unlocks/{id}` | Following a locker door |

@@ -1,7 +1,7 @@
 /* src/pages/CartPage.css: order review and payment screens */
 .cart-columns {
   display: grid;
-  grid-template-columns: 1fr 360px;
+  grid-template-columns: minmax(0, 1fr) 360px;
   gap: 32px;
   align-items: start;
 }
@@ -262,4 +262,59 @@
   color: #8a4f10;
   font-size: 16px;
   font-weight: 600;
+}
+
+/* the pickup PIN and QR on the paid screen */
+.pickup-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 24px 32px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+}
+
+.pickup-code p {
+  margin: 0;
+}
+
+.pickup-code-row {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.pickup-qr {
+  width: 180px;
+  height: 180px;
+}
+
+.pickup-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pickup-pin strong {
+  font-family: var(--serif);
+  font-size: 56px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  color: var(--tea);
+}
+
+.pay-instructions {
+  font-size: 22px;
+  margin: 24px 0;
+}
+
+/* a narrow or portrait screen: the summary goes under the drinks instead of beside them */
+@media (max-width: 1180px) {
+  .cart-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { BRAND_NAME, CATEGORIES } from '../menu';
+import { BRAND_NAME, localName } from '../menu';
 import { LANGUAGES, useLanguage, useT } from '../i18n';
 
 // the brand mark until the shop has a logo: a single tea leaf
@@ -29,8 +29,10 @@ export function LanguageSwitch() {
     );
 }
 
-function Sidebar() {
+// `categories` come from the shop's menu, so the list follows it
+function Sidebar({ categories = [] }) {
     const t = useT();
+    const { lang } = useLanguage();
     const link = ({ isActive }) => `nav-link ${isActive ? 'active' : ''}`;
     return (
         <nav className="sidebar">
@@ -41,15 +43,12 @@ function Sidebar() {
 
             <div className="eyebrow nav-heading">{t('nav.menu')}</div>
             <NavLink to="/" end className={link}>{t('nav.all')}</NavLink>
-            {CATEGORIES.map(({ path }) => (
-                <NavLink key={path} to={`/${path}`} className={link}>{t(`cat.${path}`)}</NavLink>
+            {categories.map((category) => (
+                <NavLink key={category.path} to={`/${category.path}`} className={link}>{localName(category, lang)}</NavLink>
             ))}
 
             <div className="nav-extras">
-                <NavLink to="/designer" className={({ isActive }) => `nav-feature ${isActive ? 'active' : ''}`}>
-                    <strong>{t('nav.design')}</strong>
-                    <span>{t('nav.designHint')}</span>
-                </NavLink>
+                {/* The drink designer is unhooked until the base supports custom drinks; its files stay (see App.jsx). */}
                 {/* for customers who ordered ahead in the app */}
                 <NavLink to="/collect" className={link}>{t('nav.collect')}</NavLink>
                 <LanguageSwitch />

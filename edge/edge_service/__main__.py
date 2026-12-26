@@ -2,9 +2,12 @@
 
 Settings come from environment variables, and the flags below override them:
 
-    EDGE_BACKEND_URL     the cloud backend (default http://127.0.0.1:8000)
-    KIOSK_KEY            this machine's key from `manage.py kiosk_key <machine_id>`, or
-    KIOSK_KEY_FILE       a file holding it (better on a real kiosk: chmod 600)
+    EDGE_BACKEND_URL     the shared base (default http://127.0.0.1:8097; the API is under /v1)
+    MACHINE_KEY          this machine's key (mac_...), or
+    MACHINE_KEY_FILE     a file holding it (better on a real kiosk: chmod 600)
+                         (the old names KIOSK_KEY and KIOSK_KEY_FILE still work)
+    EDGE_DISPENSERS      JSON (or a JSON file) mapping ingredient code to ice/topping/liquid/skip, for
+                         ingredients the default rule (by unit) gets wrong; see maker.py
     EDGE_DRIVER          "simulator" (default) or a module with build(**options) returning a Hardware
     EDGE_FAULTS          simulator faults, comma separated (see hardware/simulator.py)
     EDGE_FAIL_RATE       simulator: chance any step fails, 0 to 1
@@ -23,6 +26,7 @@ import threading
 
 from .backend import BackendClient
 from .hardware import load_driver
+from .maker import load_dispensers
 from .outbox import Outbox
 from .server import serve
 from .service import EdgeService
@@ -38,9 +42,10 @@ def env(name, default=None):
 def read_key(args):
     if args.key:
         return args.key.strip()
-    if env('KIOSK_KEY_FILE'):
-        with open(env('KIOSK_KEY_FILE')) as f:
-            return f.read().strip()
+    for name in ('MACHINE_KEY_FILE', 'KIOSK_KEY_FILE'):
+        if env(name):
+            with open(env(name)) as f:
+                return f.read().strip()
     return ''
 
 
@@ -48,8 +53,11 @@ def parse(argv):
     default_ui = os.path.join(HERE, '..', '..', 'kiosk-app', 'dist')
     p = argparse.ArgumentParser(prog='edge_service', description="The kiosk's edge service: drives the drink machine "
                                 "from the backend's work queue and serves the kiosk screen.")
-    p.add_argument('--backend', default=env('EDGE_BACKEND_URL', 'http://127.0.0.1:8000'))
-    p.add_argument('--key', default=env('KIOSK_KEY', ''), help="The kiosk key (or KIOSK_KEY / KIOSK_KEY_FILE).")
+    p.add_argument('--backend', default=env('EDGE_BACKEND_URL', 'http://127.0.0.1:8097'))
+    p.add_argument('--key', default=env('MACHINE_KEY', env('KIOSK_KEY', '')),
+                   help="The machine key (or MACHINE_KEY / MACHINE_KEY_FILE).")
+    p.add_argument('--dispensers', default=env('EDGE_DISPENSERS', ''),
+                   help="JSON or a JSON file: ingredient code -> ice, topping, liquid or skip.")
     p.add_argument('--driver', default=env('EDGE_DRIVER', 'simulator'))
     p.add_argument('--fault', action='append', default=[f for f in env('EDGE_FAULTS', '').split(',') if f],
                    help="Simulator fault; repeat for more.")
@@ -78,8 +86,7 @@ def main(argv=None):
     log = logging.getLogger('edge')
     key = read_key(args)
     if not key:
-        log.error("No kiosk key. Make one with `python manage.py kiosk_key <machine_id>` and pass --key, "
-                  "KIOSK_KEY or KIOSK_KEY_FILE.")
+        log.error("No machine key. Get one from the base's admin and pass --key, MACHINE_KEY or MACHINE_KEY_FILE.")
         return 2
     options = {}
     if args.driver == 'simulator':
@@ -88,8 +95,13 @@ def main(argv=None):
     hardware = load_driver(args.driver, **options)
     os.makedirs(args.data_dir, exist_ok=True)
     outbox = Outbox(os.path.join(args.data_dir, 'outbox.json'))
+    try:
+        dispensers = load_dispensers(args.dispensers)
+    except (OSError, ValueError) as e:
+        log.error("Can't use EDGE_DISPENSERS: %s", e)
+        return 2
     service = EdgeService(BackendClient(args.backend, key), hardware, outbox, heartbeat_every=args.heartbeat_seconds,
-                          temps_every=args.temps_seconds)
+                          temps_every=args.temps_seconds, dispensers=dispensers)
     service.maintenance = args.maintenance
     log.info("Edge service: backend %s, driver %s%s", args.backend, args.driver,
              f" (faults: {', '.join(args.fault)})" if args.fault else "")

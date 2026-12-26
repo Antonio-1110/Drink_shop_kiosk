@@ -1,7 +1,7 @@
 // The pickup station: its own screen beside the locker wall, separate from the ordering kiosk.
 // A customer scans the QR code from their app (camera or barcode scanner) or types their PIN; the
-// backend checks it and asks the machine to open their locker; this screen shows which locker and
-// follows the door until it has opened. See operation/lockers.py in the backend.
+// base checks it and asks the machine to open their locker; this screen shows which locker and
+// follows the door until it has opened. The base's machines app holds the lockers.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { collectOrder, fetchUnlock } from '../api';
 import { LanguageSwitch, LeafMark } from '../components/Sidebar';
@@ -110,7 +110,7 @@ function PickupStation() {
     const { lang, setLang } = useLanguage();
     const [pin, setPin] = useState('');
     const [busy, setBusy] = useState(false);
-    // { kind: 'lockers', order, unlocks, reopened } | { kind: 'handed', order } | { kind: 'refused', tone, title, text }
+    // { kind: 'lockers', order: { id, number, status }, unlocks, reopened } | { kind: 'handed', order } | { kind: 'refused', tone, title, text }
     const [result, setResult] = useState(null);
     const scanInput = useRef(null);
     const busyRef = useRef(false);
@@ -129,8 +129,8 @@ function PickupStation() {
             const reply = await collectOrder(code);
             const unlocks = reply.unlocks ?? [];
             setResult(unlocks.length
-                ? { kind: 'lockers', order: reply, unlocks, reopened: reply.reopened, started: Date.now() }
-                : { kind: 'handed', order: reply });
+                ? { kind: 'lockers', order: reply.order, unlocks, reopened: reply.reopened, started: Date.now() }
+                : { kind: 'handed', order: reply.order });
         } catch (err) {
             setResult({ kind: 'refused', ...describeFailure(err) });
         } finally {
@@ -146,9 +146,9 @@ function PickupStation() {
         if (!waiting) return undefined;
         const timer = setTimeout(async () => {
             const giveUp = Date.now() - result.started > POLL_GIVE_UP_MS;
-            const unlocks = await Promise.all(result.unlocks.map((u) => (u.status !== 'PENDING' ? u
-                : fetchUnlock(u.id).catch(() => u).then((now) => (giveUp && now.status === 'PENDING'
-                    ? { ...now, status: 'FAILED' } : now)))));
+            const unlocks = await Promise.all(result.unlocks.map((u) => (u.status !== 'pending' ? u
+                : fetchUnlock(u.id).catch(() => u).then((now) => (giveUp && now.status === 'pending'
+                    ? { ...now, status: 'failed' } : now)))));
             setResult((current) => (current === result ? { ...result, unlocks } : current));
         }, POLL_MS);
         return () => clearTimeout(timer);
@@ -171,7 +171,6 @@ function PickupStation() {
         const phase = lockerPhase(result.unlocks);
         const lockers = result.unlocks.map((u) => u.locker);
         const numbers = lockers.join(t('pickup.and'));
-        const drinks = t('cart.drinks', { count: result.order.items.length });
         const title = { opening: 'pickup.openingTitle', open: result.reopened ? 'pickup.reopenTitle' : 'pickup.openTitle', failed: 'pickup.failedTitle' }[phase];
         const text = { opening: 'pickup.openingText', open: 'pickup.openText', failed: 'pickup.failedText' }[phase];
         screen = (
@@ -180,7 +179,7 @@ function PickupStation() {
                 <div className="pickup-message">
                     <div className="eyebrow">{t('pickup.locker', { number: numbers })}</div>
                     <h1>{t(title, { numbers })}</h1>
-                    <p>{t(text, { id: result.order.id, drinks })}</p>
+                    <p>{t(text, { number: result.order.number })}</p>
                     {phase !== 'opening' && (
                         <button className="btn btn-primary" onClick={reset}>{t('collect.done')}</button>
                     )}
@@ -195,7 +194,7 @@ function PickupStation() {
                 <div className={`collect-result collect-${tone}`} role="status">
                     <div className="collect-icon" aria-hidden="true">{ok ? '✓' : tone === 'warn' ? '!' : '✕'}</div>
                     <h1>{t(ok ? 'collect.okTitle' : result.title)}</h1>
-                    <p>{ok ? t('pickup.handedText', { id: result.order.id, drinks: t('cart.drinks', { count: result.order.items.length }) })
+                    <p>{ok ? t('pickup.handedText', { number: result.order.number })
                         : t(result.text)}</p>
                     <button className="btn btn-primary collect-done" onClick={reset}>{t('collect.done')}</button>
                 </div>

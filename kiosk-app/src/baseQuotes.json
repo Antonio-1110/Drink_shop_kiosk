@@ -1,0 +1,1647 @@
+{
+ "note": "Menu of shop bugis and what POST shops/<id>/quote answered, from the practice copy of the base. Regenerate if the base prices change.",
+ "menu": {
+  "shop": "649a9e56-6dc4-4c84-ba80-5b2535d9fd6b",
+  "currency": "SGD",
+  "categories": [
+   {
+    "id": 1,
+    "name": "Milk Tea",
+    "names": {
+     "zh-Hans": "奶茶",
+     "zh-Hant": "奶茶"
+    },
+    "items": [
+     {
+      "id": "7a810266-4827-4d84-9141-bec858e7ccf5",
+      "code": "classic-milk-tea",
+      "name": "Classic Milk Tea",
+      "names": {},
+      "description": "Black tea with fresh milk.",
+      "descriptions": {},
+      "image_url": "",
+      "price": 380,
+      "station": "bar",
+      "sold_out": false,
+      "info": {
+       "nutri_grade": "B",
+       "sugar_percent": 1
+      },
+      "groups": [
+       {
+        "code": "size",
+        "name": "Size",
+        "names": {
+         "zh-Hans": "杯型",
+         "zh-Hant": "杯型"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "small",
+          "name": "Regular",
+          "names": {
+           "zh-Hans": "中杯",
+           "zh-Hant": "中杯"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "large",
+          "name": "Large",
+          "names": {
+           "zh-Hans": "大杯",
+           "zh-Hant": "大杯"
+          },
+          "default": false,
+          "price": 80,
+          "sold_out": false
+         }
+        ]
+       },
+       {
+        "code": "sugar",
+        "name": "Sugar",
+        "names": {
+         "zh-Hans": "甜度",
+         "zh-Hant": "甜度"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "100",
+          "name": "100%",
+          "names": {
+           "zh-Hans": "100%",
+           "zh-Hant": "100%"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "75",
+          "name": "75%",
+          "names": {
+           "zh-Hans": "75%",
+           "zh-Hant": "75%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "50",
+          "name": "50%",
+          "names": {
+           "zh-Hans": "50%",
+           "zh-Hant": "50%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "25",
+          "name": "25%",
+          "names": {
+           "zh-Hans": "25%",
+           "zh-Hant": "25%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "0",
+          "name": "0%",
+          "names": {
+           "zh-Hans": "0%",
+           "zh-Hant": "0%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         }
+        ]
+       },
+       {
+        "code": "ice",
+        "name": "Ice",
+        "names": {
+         "zh-Hans": "冰量",
+         "zh-Hant": "冰量"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "100",
+          "name": "100%",
+          "names": {
+           "zh-Hans": "100%",
+           "zh-Hant": "100%"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "75",
+          "name": "75%",
+          "names": {
+           "zh-Hans": "75%",
+           "zh-Hant": "75%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "50",
+          "name": "50%",
+          "names": {
+           "zh-Hans": "50%",
+           "zh-Hant": "50%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "25",
+          "name": "25%",
+          "names": {
+           "zh-Hans": "25%",
+           "zh-Hant": "25%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "0",
+          "name": "0%",
+          "names": {
+           "zh-Hans": "0%",
+           "zh-Hant": "0%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "81acb47b-c58d-4e5f-910b-7052d93b910b",
+      "code": "brown-sugar-pearl-milk",
+      "name": "Brown Sugar Pearl Milk",
+      "names": {},
+      "description": "Fresh milk, brown sugar and chewy pearls.",
+      "descriptions": {},
+      "image_url": "",
+      "price": 480,
+      "station": "bar",
+      "sold_out": false,
+      "info": {
+       "nutri_grade": "D",
+       "sugar_percent": 11
+      },
+      "groups": [
+       {
+        "code": "size",
+        "name": "Size",
+        "names": {
+         "zh-Hans": "杯型",
+         "zh-Hant": "杯型"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "small",
+          "name": "Regular",
+          "names": {
+           "zh-Hans": "中杯",
+           "zh-Hant": "中杯"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "large",
+          "name": "Large",
+          "names": {
+           "zh-Hans": "大杯",
+           "zh-Hant": "大杯"
+          },
+          "default": false,
+          "price": 80,
+          "sold_out": false
+         }
+        ]
+       },
+       {
+        "code": "sugar",
+        "name": "Sugar",
+        "names": {
+         "zh-Hans": "甜度",
+         "zh-Hant": "甜度"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "100",
+          "name": "100%",
+          "names": {
+           "zh-Hans": "100%",
+           "zh-Hant": "100%"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "75",
+          "name": "75%",
+          "names": {
+           "zh-Hans": "75%",
+           "zh-Hant": "75%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "50",
+          "name": "50%",
+          "names": {
+           "zh-Hans": "50%",
+           "zh-Hant": "50%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "25",
+          "name": "25%",
+          "names": {
+           "zh-Hans": "25%",
+           "zh-Hant": "25%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "0",
+          "name": "0%",
+          "names": {
+           "zh-Hans": "0%",
+           "zh-Hant": "0%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         }
+        ]
+       },
+       {
+        "code": "ice",
+        "name": "Ice",
+        "names": {
+         "zh-Hans": "冰量",
+         "zh-Hant": "冰量"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "100",
+          "name": "100%",
+          "names": {
+           "zh-Hans": "100%",
+           "zh-Hant": "100%"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "75",
+          "name": "75%",
+          "names": {
+           "zh-Hans": "75%",
+           "zh-Hant": "75%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "50",
+          "name": "50%",
+          "names": {
+           "zh-Hans": "50%",
+           "zh-Hant": "50%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "25",
+          "name": "25%",
+          "names": {
+           "zh-Hans": "25%",
+           "zh-Hant": "25%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "0",
+          "name": "0%",
+          "names": {
+           "zh-Hans": "0%",
+           "zh-Hant": "0%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "c2bf40f9-4dc0-4e16-853e-b93616ccf049",
+      "code": "oolong-oat-latte",
+      "name": "Oolong Oat Latte",
+      "names": {},
+      "description": "Roasted oolong with oat milk.",
+      "descriptions": {},
+      "image_url": "",
+      "price": 450,
+      "station": "bar",
+      "sold_out": false,
+      "info": {
+       "nutri_grade": "B",
+       "sugar_percent": 1
+      },
+      "groups": [
+       {
+        "code": "size",
+        "name": "Size",
+        "names": {
+         "zh-Hans": "杯型",
+         "zh-Hant": "杯型"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "small",
+          "name": "Regular",
+          "names": {
+           "zh-Hans": "中杯",
+           "zh-Hant": "中杯"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "large",
+          "name": "Large",
+          "names": {
+           "zh-Hans": "大杯",
+           "zh-Hant": "大杯"
+          },
+          "default": false,
+          "price": 80,
+          "sold_out": false
+         }
+        ]
+       },
+       {
+        "code": "sugar",
+        "name": "Sugar",
+        "names": {
+         "zh-Hans": "甜度",
+         "zh-Hant": "甜度"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "100",
+          "name": "100%",
+          "names": {
+           "zh-Hans": "100%",
+           "zh-Hant": "100%"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "75",
+          "name": "75%",
+          "names": {
+           "zh-Hans": "75%",
+           "zh-Hant": "75%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "50",
+          "name": "50%",
+          "names": {
+           "zh-Hans": "50%",
+           "zh-Hant": "50%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "25",
+          "name": "25%",
+          "names": {
+           "zh-Hans": "25%",
+           "zh-Hant": "25%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "0",
+          "name": "0%",
+          "names": {
+           "zh-Hans": "0%",
+           "zh-Hant": "0%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         }
+        ]
+       },
+       {
+        "code": "ice",
+        "name": "Ice",
+        "names": {
+         "zh-Hans": "冰量",
+         "zh-Hant": "冰量"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "100",
+          "name": "100%",
+          "names": {
+           "zh-Hans": "100%",
+           "zh-Hant": "100%"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "75",
+          "name": "75%",
+          "names": {
+           "zh-Hans": "75%",
+           "zh-Hant": "75%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "50",
+          "name": "50%",
+          "names": {
+           "zh-Hans": "50%",
+           "zh-Hant": "50%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "25",
+          "name": "25%",
+          "names": {
+           "zh-Hans": "25%",
+           "zh-Hant": "25%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "0",
+          "name": "0%",
+          "names": {
+           "zh-Hans": "0%",
+           "zh-Hant": "0%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": 2,
+    "name": "Fruit Tea",
+    "names": {
+     "zh-Hans": "果茶",
+     "zh-Hant": "果茶"
+    },
+    "items": [
+     {
+      "id": "1f5c513a-a6e9-450f-9408-ff656cbad94d",
+      "code": "passion-fruit-green-tea",
+      "name": "Passion Fruit Green Tea",
+      "names": {},
+      "description": "Green tea shaken with passion fruit.",
+      "descriptions": {},
+      "image_url": "",
+      "price": 390,
+      "station": "bar",
+      "sold_out": false,
+      "info": {
+       "nutri_grade": "B",
+       "sugar_percent": 2
+      },
+      "groups": [
+       {
+        "code": "size",
+        "name": "Size",
+        "names": {
+         "zh-Hans": "杯型",
+         "zh-Hant": "杯型"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "small",
+          "name": "Regular",
+          "names": {
+           "zh-Hans": "中杯",
+           "zh-Hant": "中杯"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "large",
+          "name": "Large",
+          "names": {
+           "zh-Hans": "大杯",
+           "zh-Hant": "大杯"
+          },
+          "default": false,
+          "price": 80,
+          "sold_out": false
+         }
+        ]
+       },
+       {
+        "code": "sugar",
+        "name": "Sugar",
+        "names": {
+         "zh-Hans": "甜度",
+         "zh-Hant": "甜度"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "100",
+          "name": "100%",
+          "names": {
+           "zh-Hans": "100%",
+           "zh-Hant": "100%"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "75",
+          "name": "75%",
+          "names": {
+           "zh-Hans": "75%",
+           "zh-Hant": "75%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "50",
+          "name": "50%",
+          "names": {
+           "zh-Hans": "50%",
+           "zh-Hant": "50%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "25",
+          "name": "25%",
+          "names": {
+           "zh-Hans": "25%",
+           "zh-Hant": "25%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "0",
+          "name": "0%",
+          "names": {
+           "zh-Hans": "0%",
+           "zh-Hant": "0%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         }
+        ]
+       },
+       {
+        "code": "ice",
+        "name": "Ice",
+        "names": {
+         "zh-Hans": "冰量",
+         "zh-Hant": "冰量"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "100",
+          "name": "100%",
+          "names": {
+           "zh-Hans": "100%",
+           "zh-Hant": "100%"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "75",
+          "name": "75%",
+          "names": {
+           "zh-Hans": "75%",
+           "zh-Hant": "75%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "50",
+          "name": "50%",
+          "names": {
+           "zh-Hans": "50%",
+           "zh-Hant": "50%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "25",
+          "name": "25%",
+          "names": {
+           "zh-Hans": "25%",
+           "zh-Hant": "25%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "0",
+          "name": "0%",
+          "names": {
+           "zh-Hans": "0%",
+           "zh-Hant": "0%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "40fa911b-be10-4265-8f40-5ae802a44a96",
+      "code": "lemon-black-tea",
+      "name": "Lemon Black Tea",
+      "names": {},
+      "description": "Black tea with fresh lemon.",
+      "descriptions": {},
+      "image_url": "",
+      "price": 320,
+      "station": "bar",
+      "sold_out": false,
+      "info": {
+       "nutri_grade": "A",
+       "sugar_percent": 0
+      },
+      "groups": [
+       {
+        "code": "size",
+        "name": "Size",
+        "names": {
+         "zh-Hans": "杯型",
+         "zh-Hant": "杯型"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "small",
+          "name": "Regular",
+          "names": {
+           "zh-Hans": "中杯",
+           "zh-Hant": "中杯"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "large",
+          "name": "Large",
+          "names": {
+           "zh-Hans": "大杯",
+           "zh-Hant": "大杯"
+          },
+          "default": false,
+          "price": 70,
+          "sold_out": false
+         }
+        ]
+       },
+       {
+        "code": "sugar",
+        "name": "Sugar",
+        "names": {
+         "zh-Hans": "甜度",
+         "zh-Hant": "甜度"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "100",
+          "name": "100%",
+          "names": {
+           "zh-Hans": "100%",
+           "zh-Hant": "100%"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "75",
+          "name": "75%",
+          "names": {
+           "zh-Hans": "75%",
+           "zh-Hant": "75%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "50",
+          "name": "50%",
+          "names": {
+           "zh-Hans": "50%",
+           "zh-Hant": "50%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "25",
+          "name": "25%",
+          "names": {
+           "zh-Hans": "25%",
+           "zh-Hant": "25%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "0",
+          "name": "0%",
+          "names": {
+           "zh-Hans": "0%",
+           "zh-Hant": "0%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         }
+        ]
+       },
+       {
+        "code": "ice",
+        "name": "Ice",
+        "names": {
+         "zh-Hans": "冰量",
+         "zh-Hant": "冰量"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "100",
+          "name": "100%",
+          "names": {
+           "zh-Hans": "100%",
+           "zh-Hant": "100%"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "75",
+          "name": "75%",
+          "names": {
+           "zh-Hans": "75%",
+           "zh-Hant": "75%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "50",
+          "name": "50%",
+          "names": {
+           "zh-Hans": "50%",
+           "zh-Hant": "50%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "25",
+          "name": "25%",
+          "names": {
+           "zh-Hans": "25%",
+           "zh-Hant": "25%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "0",
+          "name": "0%",
+          "names": {
+           "zh-Hans": "0%",
+           "zh-Hant": "0%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": 3,
+    "name": "Smoothie",
+    "names": {
+     "zh-Hans": "冰沙",
+     "zh-Hant": "冰沙"
+    },
+    "items": [
+     {
+      "id": "9262be80-4b5d-4949-a3c4-2c943b2de7e6",
+      "code": "mango-smoothie",
+      "name": "Mango Smoothie",
+      "names": {},
+      "description": "Blended mango and ice.",
+      "descriptions": {},
+      "image_url": "",
+      "price": 520,
+      "station": "bar",
+      "sold_out": false,
+      "info": {
+       "nutri_grade": "D",
+       "sugar_percent": 12
+      },
+      "groups": [
+       {
+        "code": "size",
+        "name": "Size",
+        "names": {
+         "zh-Hans": "杯型",
+         "zh-Hant": "杯型"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "small",
+          "name": "Regular",
+          "names": {
+           "zh-Hans": "中杯",
+           "zh-Hant": "中杯"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "large",
+          "name": "Large",
+          "names": {
+           "zh-Hans": "大杯",
+           "zh-Hant": "大杯"
+          },
+          "default": false,
+          "price": 80,
+          "sold_out": false
+         }
+        ]
+       },
+       {
+        "code": "sugar",
+        "name": "Sugar",
+        "names": {
+         "zh-Hans": "甜度",
+         "zh-Hant": "甜度"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "100",
+          "name": "100%",
+          "names": {
+           "zh-Hans": "100%",
+           "zh-Hant": "100%"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "75",
+          "name": "75%",
+          "names": {
+           "zh-Hans": "75%",
+           "zh-Hant": "75%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "50",
+          "name": "50%",
+          "names": {
+           "zh-Hans": "50%",
+           "zh-Hant": "50%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "25",
+          "name": "25%",
+          "names": {
+           "zh-Hans": "25%",
+           "zh-Hant": "25%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "0",
+          "name": "0%",
+          "names": {
+           "zh-Hans": "0%",
+           "zh-Hant": "0%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         }
+        ]
+       },
+       {
+        "code": "ice",
+        "name": "Ice",
+        "names": {
+         "zh-Hans": "冰量",
+         "zh-Hant": "冰量"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "100",
+          "name": "100%",
+          "names": {
+           "zh-Hans": "100%",
+           "zh-Hant": "100%"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "75",
+          "name": "75%",
+          "names": {
+           "zh-Hans": "75%",
+           "zh-Hant": "75%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "50",
+          "name": "50%",
+          "names": {
+           "zh-Hans": "50%",
+           "zh-Hant": "50%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "25",
+          "name": "25%",
+          "names": {
+           "zh-Hans": "25%",
+           "zh-Hant": "25%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "0",
+          "name": "0%",
+          "names": {
+           "zh-Hans": "0%",
+           "zh-Hant": "0%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": 4,
+    "name": "Coffee",
+    "names": {
+     "zh-Hans": "咖啡",
+     "zh-Hant": "咖啡"
+    },
+    "items": [
+     {
+      "id": "5767e632-f43b-499f-9e0a-f390361f4f36",
+      "code": "iced-latte",
+      "name": "Iced Latte",
+      "names": {},
+      "description": "Espresso over fresh milk and ice.",
+      "descriptions": {},
+      "image_url": "",
+      "price": 420,
+      "station": "bar",
+      "sold_out": false,
+      "info": {
+       "nutri_grade": "C",
+       "sugar_percent": 4
+      },
+      "groups": [
+       {
+        "code": "size",
+        "name": "Size",
+        "names": {
+         "zh-Hans": "杯型",
+         "zh-Hant": "杯型"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "small",
+          "name": "Regular",
+          "names": {
+           "zh-Hans": "中杯",
+           "zh-Hant": "中杯"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "large",
+          "name": "Large",
+          "names": {
+           "zh-Hans": "大杯",
+           "zh-Hant": "大杯"
+          },
+          "default": false,
+          "price": 80,
+          "sold_out": false
+         }
+        ]
+       },
+       {
+        "code": "sugar",
+        "name": "Sugar",
+        "names": {
+         "zh-Hans": "甜度",
+         "zh-Hant": "甜度"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "100",
+          "name": "100%",
+          "names": {
+           "zh-Hans": "100%",
+           "zh-Hant": "100%"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "75",
+          "name": "75%",
+          "names": {
+           "zh-Hans": "75%",
+           "zh-Hant": "75%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "50",
+          "name": "50%",
+          "names": {
+           "zh-Hans": "50%",
+           "zh-Hant": "50%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "25",
+          "name": "25%",
+          "names": {
+           "zh-Hans": "25%",
+           "zh-Hant": "25%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "0",
+          "name": "0%",
+          "names": {
+           "zh-Hans": "0%",
+           "zh-Hant": "0%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         }
+        ]
+       },
+       {
+        "code": "ice",
+        "name": "Ice",
+        "names": {
+         "zh-Hans": "冰量",
+         "zh-Hant": "冰量"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "100",
+          "name": "100%",
+          "names": {
+           "zh-Hans": "100%",
+           "zh-Hant": "100%"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "75",
+          "name": "75%",
+          "names": {
+           "zh-Hans": "75%",
+           "zh-Hant": "75%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "50",
+          "name": "50%",
+          "names": {
+           "zh-Hans": "50%",
+           "zh-Hant": "50%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "25",
+          "name": "25%",
+          "names": {
+           "zh-Hans": "25%",
+           "zh-Hant": "25%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "0",
+          "name": "0%",
+          "names": {
+           "zh-Hans": "0%",
+           "zh-Hant": "0%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": 5,
+    "name": "Others",
+    "names": {
+     "zh-Hans": "其他",
+     "zh-Hant": "其他"
+    },
+    "items": [
+     {
+      "id": "1a595f3b-a0f6-43d5-9fa0-64b0be2cb359",
+      "code": "iced-oolong-tea",
+      "name": "Iced Oolong Tea",
+      "names": {},
+      "description": "Unsweetened oolong.",
+      "descriptions": {},
+      "image_url": "",
+      "price": 280,
+      "station": "bar",
+      "sold_out": false,
+      "info": {
+       "nutri_grade": "A",
+       "sugar_percent": 0
+      },
+      "groups": [
+       {
+        "code": "size",
+        "name": "Size",
+        "names": {
+         "zh-Hans": "杯型",
+         "zh-Hant": "杯型"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "small",
+          "name": "Regular",
+          "names": {
+           "zh-Hans": "中杯",
+           "zh-Hant": "中杯"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "large",
+          "name": "Large",
+          "names": {
+           "zh-Hans": "大杯",
+           "zh-Hant": "大杯"
+          },
+          "default": false,
+          "price": 60,
+          "sold_out": false
+         }
+        ]
+       },
+       {
+        "code": "sugar",
+        "name": "Sugar",
+        "names": {
+         "zh-Hans": "甜度",
+         "zh-Hant": "甜度"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "100",
+          "name": "100%",
+          "names": {
+           "zh-Hans": "100%",
+           "zh-Hant": "100%"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "75",
+          "name": "75%",
+          "names": {
+           "zh-Hans": "75%",
+           "zh-Hant": "75%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "50",
+          "name": "50%",
+          "names": {
+           "zh-Hans": "50%",
+           "zh-Hant": "50%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "25",
+          "name": "25%",
+          "names": {
+           "zh-Hans": "25%",
+           "zh-Hant": "25%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "0",
+          "name": "0%",
+          "names": {
+           "zh-Hans": "0%",
+           "zh-Hant": "0%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         }
+        ]
+       },
+       {
+        "code": "ice",
+        "name": "Ice",
+        "names": {
+         "zh-Hans": "冰量",
+         "zh-Hant": "冰量"
+        },
+        "min": 1,
+        "max": 1,
+        "options": [
+         {
+          "code": "100",
+          "name": "100%",
+          "names": {
+           "zh-Hans": "100%",
+           "zh-Hant": "100%"
+          },
+          "default": true,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "75",
+          "name": "75%",
+          "names": {
+           "zh-Hans": "75%",
+           "zh-Hant": "75%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "50",
+          "name": "50%",
+          "names": {
+           "zh-Hans": "50%",
+           "zh-Hant": "50%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "25",
+          "name": "25%",
+          "names": {
+           "zh-Hans": "25%",
+           "zh-Hant": "25%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         },
+         {
+          "code": "0",
+          "name": "0%",
+          "names": {
+           "zh-Hans": "0%",
+           "zh-Hant": "0%"
+          },
+          "default": false,
+          "price": 0,
+          "sold_out": false
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "cases": [
+  {
+   "item": "7a810266-4827-4d84-9141-bec858e7ccf5",
+   "qty": 1,
+   "options": {
+    "size": [
+     "large"
+    ],
+    "sugar": [
+     "50"
+    ],
+    "ice": [
+     "0"
+    ]
+   },
+   "unit_price": 460,
+   "total": 460
+  },
+  {
+   "item": "81acb47b-c58d-4e5f-910b-7052d93b910b",
+   "qty": 2,
+   "options": {
+    "size": [
+     "small"
+    ]
+   },
+   "unit_price": 480,
+   "total": 960
+  },
+  {
+   "item": "c2bf40f9-4dc0-4e16-853e-b93616ccf049",
+   "qty": 3,
+   "options": {},
+   "unit_price": 450,
+   "total": 1350
+  },
+  {
+   "item": "1f5c513a-a6e9-450f-9408-ff656cbad94d",
+   "qty": 1,
+   "options": {
+    "size": [
+     "large"
+    ],
+    "sugar": [
+     "50"
+    ],
+    "ice": [
+     "0"
+    ]
+   },
+   "unit_price": 470,
+   "total": 470
+  },
+  {
+   "item": "40fa911b-be10-4265-8f40-5ae802a44a96",
+   "qty": 2,
+   "options": {
+    "size": [
+     "small"
+    ]
+   },
+   "unit_price": 320,
+   "total": 640
+  },
+  {
+   "item": "9262be80-4b5d-4949-a3c4-2c943b2de7e6",
+   "qty": 3,
+   "options": {},
+   "unit_price": 520,
+   "total": 1560
+  },
+  {
+   "item": "5767e632-f43b-499f-9e0a-f390361f4f36",
+   "qty": 1,
+   "options": {
+    "size": [
+     "large"
+    ],
+    "sugar": [
+     "50"
+    ],
+    "ice": [
+     "0"
+    ]
+   },
+   "unit_price": 500,
+   "total": 500
+  },
+  {
+   "item": "1a595f3b-a0f6-43d5-9fa0-64b0be2cb359",
+   "qty": 2,
+   "options": {
+    "size": [
+     "small"
+    ]
+   },
+   "unit_price": 280,
+   "total": 560
+  }
+ ]
+}

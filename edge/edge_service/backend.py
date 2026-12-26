@@ -1,18 +1,24 @@
-"""Talks to the cloud backend's machine API with the kiosk key (`Authorization: Kiosk <key>`).
+"""Talks to the shared base's machine API with the machine key (`Authorization: Machine mac_...`).
 
-    POST /operation/machine/heartbeat/       check in, get the shop state and the chilled ingredients
-    POST /operation/machine/temperatures/    probe readings (feeds the dairy lock)
-    POST /operation/machine/next-order/      take the oldest paid order (moves it to PREPARING)
-    POST /ordering/orders/<id>/progress/     report READY (with the locker used) or FAILED
-    GET  /operation/machine/lockers/         locker doors customers are waiting to have opened
-    POST /operation/machine/lockers/unlocks/<id>/   whether a door opened
-    POST /operation/machine/lockers/<number>/       a door closed, and whether the locker is empty
+All paths are under /v1. Order ids are UUID strings, statuses are lower case.
+
+    POST machine/heartbeat                  check in, get the shop state and the chilled ingredients
+    POST machine/temperatures               probe readings (feeds the chill lock)
+    POST machine/next-order                 take the oldest queued order (it becomes "making"); 204 when none
+    GET  machine/orders                     orders the base thinks this machine is making (for a lost reply)
+    POST machine/orders/<id>                report ready (with the lockers used) or failed
+    GET  machine/lockers                    locker doors customers are waiting to have opened
+    POST machine/lockers/unlocks/<id>       whether a door opened
+    POST machine/lockers/<number>           a door closed, and whether the locker is empty
 
 Network errors and 5xx replies raise BackendUnavailable, so the caller can keep the message for later.
 """
 import json
 import urllib.error
 import urllib.request
+
+
+API_PREFIX = '/v1'
 
 
 class BackendUnavailable(Exception):
@@ -39,14 +45,15 @@ def urllib_transport(method, url, headers, body, timeout):
 class BackendClient:
     def __init__(self, base_url, key, timeout=10.0, transport=urllib_transport):
         self.base_url, self.key, self.timeout, self.transport = base_url.rstrip('/'), key, timeout, transport
+        self.api = self.base_url + API_PREFIX
 
     def send(self, method, path, body=None):
         """(status code, parsed JSON or None). Raises BackendUnavailable or BackendRefused."""
         data = json.dumps(body).encode() if body is not None else None
-        headers = {'Authorization': f"Kiosk {self.key}", 'Content-Type': 'application/json',
+        headers = {'Authorization': f"Machine {self.key}", 'Content-Type': 'application/json',
                    'Accept': 'application/json'}
         try:
-            code, raw = self.transport(method, self.base_url + path, headers, data, self.timeout)
+            code, raw = self.transport(method, self.api + path, headers, data, self.timeout)
         except OSError as e:  # refused, timed out, DNS, TLS
             raise BackendUnavailable(str(e)) from e
         try:
@@ -60,32 +67,36 @@ class BackendClient:
         return code, parsed
 
     def heartbeat(self, status, modules):
-        return self.send('POST', '/operation/machine/heartbeat/', {'status': status, 'modules': modules})[1]
+        return self.send('POST', '/machine/heartbeat', {'status': status.lower(), 'modules': modules})[1]
 
     def send_temperatures(self, readings):
         """readings: [{'ingredient': id, 'temp_c': 3.1, 'recorded_at': ISO time}]"""
-        return self.send('POST', '/operation/machine/temperatures/', {'readings': readings})[1]
+        return self.send('POST', '/machine/temperatures', {'readings': readings})[1]
 
     def next_order(self):
         """The next order to make, or None when there's nothing."""
-        code, job = self.send('POST', '/operation/machine/next-order/')
+        code, job = self.send('POST', '/machine/next-order')
         return job if code == 200 else None
 
+    def making(self):
+        """Jobs (same shape as next_order) for the orders the base thinks this machine is making."""
+        return self.send('GET', '/machine/orders')[1] or []
+
     def report_progress(self, order_id, status, reason='', lockers=None):
-        body = {'status': status, 'reason': reason}
+        body = {'status': status.lower(), 'reason': reason}
         if lockers:
             body['lockers'] = list(lockers)
-        return self.send('POST', f"/ordering/orders/{order_id}/progress/", body)[1]
+        return self.send('POST', f"/machine/orders/{order_id}", body)[1]
 
     def lockers(self):
         """{'unlocks': [{'id', 'locker', 'order'}], 'lockers': [...]}"""
-        return self.send('GET', '/operation/machine/lockers/')[1]
+        return self.send('GET', '/machine/lockers')[1]
 
     def unlock_result(self, unlock_id, status, reason=''):
-        return self.send('POST', f"/operation/machine/lockers/unlocks/{unlock_id}/", {'status': status, 'reason': reason})[1]
+        return self.send('POST', f"/machine/lockers/unlocks/{unlock_id}", {'status': status.lower(), 'reason': reason})[1]
 
     def locker_door(self, number, door_open, empty=None, fault=''):
         body = {'door_open': door_open, 'empty': empty}
         if fault:
             body['fault'] = fault
-        return self.send('POST', f"/operation/machine/lockers/{number}/", body)[1]
+        return self.send('POST', f"/machine/lockers/{number}", body)[1]

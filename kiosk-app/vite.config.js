@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // the pickup station (pickup.html) is its own screen beside the locker wall; /pickup opens it
@@ -12,6 +12,9 @@ const pickupRoute = {
   },
 }
 
+// VITE_BACKEND (in the environment or .env.local) says where the shared base is
+const env = loadEnv('development', '.', 'VITE_')
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), pickupRoute],
@@ -22,10 +25,10 @@ export default defineConfig({
     },
   },
   server: {
-    // forward API calls to the Django dev server so the browser sees one origin
+    // forward API calls (/api/v1/...) to the shared base, which serves /v1/..., so the browser sees one origin
     proxy: {
       '/api': {
-        target: 'http://localhost:8000',
+        target: env.VITE_BACKEND || 'http://localhost:8097',
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },

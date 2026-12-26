@@ -9,7 +9,7 @@ vi.mock('../api', () => ({ collectOrder: vi.fn(), fetchUnlock: vi.fn() }));
 // no camera in tests: the station says so and the PIN pad still works
 vi.mock('./qrCamera', () => ({ startQrCamera: vi.fn(() => Promise.reject(new Error('no camera'))) }));
 
-const order = (unlocks, extra = {}) => ({ id: 42, status: 'READY', items: [{}], unlocks, reopened: false, ...extra });
+const order = (unlocks, status = 'ready') => ({ order: { id: 'o1', number: 42, status }, unlocks, reopened: false });
 const typePin = (pin) => [...pin].forEach((d) => fireEvent.click(screen.getByRole('button', { name: d })));
 const settle = () => act(async () => {});
 const wait = (ms) => act(async () => { vi.advanceTimersByTime(ms); });
@@ -19,9 +19,9 @@ describe('pickup station', () => {
     afterEach(() => { cleanup(); vi.useRealTimers(); vi.clearAllMocks(); });
 
     it('sends the PIN, shows the locker opening, then open once the machine says so', async () => {
-        api.collectOrder.mockResolvedValue(order([{ id: 'u1', locker: 3, status: 'PENDING', order: 42, reason: '' }]));
-        api.fetchUnlock.mockResolvedValueOnce({ id: 'u1', locker: 3, status: 'PENDING' })
-            .mockResolvedValueOnce({ id: 'u1', locker: 3, status: 'OPENED' });
+        api.collectOrder.mockResolvedValue(order([{ id: 'u1', locker: 3, status: 'pending', order: 'o1', reason: '' }]));
+        api.fetchUnlock.mockResolvedValueOnce({ id: 'u1', locker: 3, status: 'pending' })
+            .mockResolvedValueOnce({ id: 'u1', locker: 3, status: 'opened' });
         render(<PickupApp />);
         await settle();
         expect(screen.getByText(/Camera not available/)).toBeTruthy();
@@ -40,8 +40,8 @@ describe('pickup station', () => {
     });
 
     it("tells the customer to try again when the door doesn't open", async () => {
-        api.collectOrder.mockResolvedValue(order([{ id: 'u1', locker: 2, status: 'PENDING' }]));
-        api.fetchUnlock.mockResolvedValue({ id: 'u1', locker: 2, status: 'FAILED', reason: 'jammed' });
+        api.collectOrder.mockResolvedValue(order([{ id: 'u1', locker: 2, status: 'pending' }]));
+        api.fetchUnlock.mockResolvedValue({ id: 'u1', locker: 2, status: 'failed', reason: 'jammed' });
         render(<PickupApp />);
         typePin('654321');
         await settle();
@@ -50,7 +50,7 @@ describe('pickup station', () => {
     });
 
     it('takes a code from a barcode scanner typing into the hidden field', async () => {
-        api.collectOrder.mockResolvedValue(order([], { status: 'COLLECTED' }));
+        api.collectOrder.mockResolvedValue(order([], 'collected'));
         render(<PickupApp />);
         const input = screen.getByLabelText('Scanned pickup code');
         fireEvent.change(input, { target: { value: 'tok-abc' } });
@@ -61,24 +61,25 @@ describe('pickup station', () => {
     });
 
     it('explains a refused code', async () => {
-        api.collectOrder.mockRejectedValue(Object.assign(new Error('x'), { status: 409, data: { reason: 'preparing' } }));
+        api.collectOrder.mockRejectedValue(Object.assign(new Error('x'), { status: 409, code: 'not_ready', data: { error: 'not_ready' } }));
         render(<PickupApp />);
         typePin('111111');
         await settle();
-        expect(screen.getByRole('heading', { name: 'Still being made' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Not ready yet' })).toBeTruthy();
     });
 });
 
 describe('pickup replies', () => {
     it('sums up several lockers', () => {
-        expect(lockerPhase([{ status: 'PENDING' }, { status: 'FAILED' }])).toBe('opening');
-        expect(lockerPhase([{ status: 'OPENED' }, { status: 'FAILED' }])).toBe('open');
-        expect(lockerPhase([{ status: 'FAILED' }])).toBe('failed');
+        expect(lockerPhase([{ status: 'pending' }, { status: 'failed' }])).toBe('opening');
+        expect(lockerPhase([{ status: 'opened' }, { status: 'failed' }])).toBe('open');
+        expect(lockerPhase([{ status: 'failed' }])).toBe('failed');
     });
 
     it('maps refusals to screen text', () => {
         expect(describeFailure({ status: 429, data: {} }).title).toBe('collect.tooManyTitle');
-        expect(describeFailure({ status: 404, data: { reason: 'not_found' } }).title).toBe('collect.notFoundTitle');
+        expect(describeFailure({ status: 404, code: 'not_found', data: {} }).title).toBe('collect.notFoundTitle');
+        expect(describeFailure({ status: 409, code: 'already_collected', data: {} }).title).toBe('collect.alreadyTitle');
         expect(describeFailure({ offline: true, data: {} }).title).toBe('offline.title');
     });
 });

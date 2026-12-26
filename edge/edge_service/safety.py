@@ -1,6 +1,6 @@
 """The local dairy lock: food safety that holds even when the backend can't be reached.
 
-The backend owns the real lock (it takes chilled drinks off sale until staff clear it). The edge keeps
+The base owns the real lock (`chill_locked`: it takes chilled drinks off sale until staff clear it). The edge keeps
 its own copy so it never makes a dairy drink from a warm fridge, even offline:
 
 - A reading outside an ingredient's safe range trips the lock at once.
@@ -16,7 +16,7 @@ PROBE_SILENT_SECONDS = 300
 
 
 def in_range(temp, chilled):
-    low, high = chilled.get('min_safe_temp_c'), chilled.get('max_safe_temp_c')
+    low, high = chilled.get('min_temp_c'), chilled.get('max_temp_c')
     return (low is None or temp >= float(low)) and (high is None or temp <= float(high))
 
 
@@ -50,7 +50,7 @@ class DairyLock:
             if now - heard >= self.silent_after:
                 self.trip(f"{c['name']} probe silent for {int(now - heard)} s")
                 # the backend asks a silent probe to be reported as an out-of-range reading
-                high = c.get('max_safe_temp_c')
+                high = c.get('max_temp_c')
                 to_send.append((c, float(high) + 1.0 if high is not None else 99.0))
         self.all_in_range = all_ok
         return to_send
@@ -69,4 +69,4 @@ class DairyLock:
         if not self.tripped:
             return []
         ids = {c['ingredient'] for c in chilled}
-        return sorted({line['name'] for item in job['items'] for line in item['lines'] if line['ingredient'] in ids})
+        return sorted({line['name'] for cup in job['cups'] for line in cup['ingredients'] if line['ingredient'] in ids})

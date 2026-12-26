@@ -4,34 +4,28 @@ import { placeOrder } from '../api';
 import DrinkArt from '../components/DrinkArt';
 import DrinkSheet from '../components/DrinkSheet';
 import Steps from '../components/Steps';
-import { LEVELS, MAX_ORDER_DRINKS, SIZE, cartCount, cartTotal, lineQty, lineTotal } from '../menu';
-import { useT } from '../i18n';
+import { MAX_ORDER_DRINKS, cartCount, cartTotal, choiceLabels, lineQty, lineTotal, localName, money } from '../menu';
+import { useLanguage, useT } from '../i18n';
+import { closedText } from '../closed';
 import './CartPage.css';
 
-const levelLabel = (value) => LEVELS.find((level) => level.value === value)?.label;
-// why the shop can't take orders (the backend's 503 `reason`); nothing is placed or charged
-const SHOP_CLOSED = ['machine_offline', 'maintenance', 'machine_not_ready'];
-
-// what the customer should see when the backend turns the order down
-function orderErrorMessage(err, cartItems, t) {
+// what the customer should see when the base turns the order down
+function orderErrorMessage(err, lang, t) {
     if (err.offline) return t('cart.offline');
-    if (err.status === 503 && SHOP_CLOSED.includes(err.data?.reason)) return t(`closed.${err.data.reason}`);
-    if (err.status === 429) return t('cart.busy');
-    // more drinks than the backend allows (its limit may differ from ours)
-    if (err.status === 400 && err.data?.items) return t('cart.tooMany', { max: MAX_ORDER_DRINKS });
-    // the backend lists the drinks and designer ingredients it no longer has stock for
-    const soldOut = cartItems
-        .filter((item) => (item.custom
-            ? item.custom.picks.some((code) => err.data?.options?.includes(code))
-            : err.data?.drinks?.includes(item.drink.id)))
-        .map((item) => item.drink.name);
-    return soldOut.length ? t('cart.soldOut', { names: [...new Set(soldOut)].join(', ') }) : err.message;
+    if (err.status === 429 || err.code === 'busy') return t('cart.busy');
+    // a closed shop answers 503 with the reason as its code
+    if (err.status === 503) return closedText(lang, { code: err.code, message: err.message });
+    if (err.code === 'unavailable') return t('cart.unavailable');
+    // a drink the menu no longer has
+    if (err.status === 400 && err.code === 'bad_item') return t('cart.gone');
+    return err.message;
 }
 
 // − 2 + : one less (which removes the line at 1) or one more of the same cup
 function Quantity({ item, onChange, t }) {
+    const { lang } = useLanguage();
     const qty = lineQty(item);
-    const name = item.drink.name;
+    const name = localName(item.drink, lang);
     return (
         <div className="qty" role="group" aria-label={`${t('cart.quantity')}: ${name}`}>
             <button onClick={() => onChange(qty - 1)} aria-label={t(qty === 1 ? 'cart.remove' : 'cart.less', { name })}>
@@ -54,12 +48,13 @@ function TrashIcon() {
 
 function CartPage({ cartItems, updateCartItem, removeFromCart }) {
     const t = useT();
+    const { lang } = useLanguage();
     const navigate = useNavigate();
     const [error, setError] = useState(null);
     const [submitting, setSubmitting] = useState(false);
     const [editing, setEditing] = useState(null); // index of the line whose options are open
     const count = cartCount(cartItems);
-    const total = cartTotal(cartItems).toFixed(2);
+    const total = money(cartTotal(cartItems));
     const tooMany = count > MAX_ORDER_DRINKS;
 
     const checkout = async () => {
@@ -67,10 +62,13 @@ function CartPage({ cartItems, updateCartItem, removeFromCart }) {
         setError(null);
         try {
             const order = await placeOrder(cartItems);
-            // the token proves this kiosk placed the order, so the payment screen can cancel it
-            navigate(`/payment/${order.id}`, { state: { orderToken: order.order_token } });
+            // the token proves this kiosk placed the order; the PIN and pickup QR are only sent now,
+            // so they travel along for the screen that shows them once it is paid
+            navigate(`/payment/${order.id}`, {
+                state: { orderToken: order.token, number: order.number, pin: order.pickup_pin, pickupQr: order.pickup_qr },
+            });
         } catch (err) {
-            setError(orderErrorMessage(err, cartItems, t));
+            setError(orderErrorMessage(err, lang, t));
         } finally {
             setSubmitting(false);
         }
@@ -106,22 +104,17 @@ function CartPage({ cartItems, updateCartItem, removeFromCart }) {
                             <DrinkArt drink={item.drink} size="sm" />
                             <div className="cart-line-main">
                                 <div className="cart-line-name">
-                                    {item.drink.name}
-                                    {item.custom && <span className="custom-tag">{t('cart.designed')}</span>}
+                                    {localName(item.drink, lang)}
                                 </div>
                                 <div className="cart-line-detail">
-                                    {t('cart.detail', {
-                                        size: t(item.size === SIZE.LARGE ? 'drink.large' : 'drink.regular'),
-                                        sugar: levelLabel(item.sugar),
-                                        ice: levelLabel(item.ice),
-                                    })}
+                                    {choiceLabels(item.drink, item.choices, lang).join(' · ')}
                                 </div>
                                 <div className="cart-line-actions">
                                     <button className="btn-pill" onClick={() => setEditing(index)}>{t('cart.edit')}</button>
                                     <Quantity item={item} t={t} onChange={(qty) => setQty(index, qty)} />
                                 </div>
                             </div>
-                            <div className="cart-line-price price">${lineTotal(item).toFixed(2)}</div>
+                            <div className="cart-line-price price">{money(lineTotal(item))}</div>
                         </li>
                     ))}
                 </ul>
@@ -129,11 +122,11 @@ function CartPage({ cartItems, updateCartItem, removeFromCart }) {
                 <aside className="cart-summary">
                     <div className="summary-row">
                         <span>{t('cart.drinks', { count })}</span>
-                        <span className="price">${total}</span>
+                        <span className="price">{total}</span>
                     </div>
                     <div className="summary-row summary-total">
                         <span>{t('cart.total')}</span>
-                        <span className="price">${total}</span>
+                        <span className="price">{total}</span>
                     </div>
                     {tooMany && !error && <p className="error-banner" role="alert">{t('cart.tooMany', { max: MAX_ORDER_DRINKS })}</p>}
                     {error && <p className="error-banner" role="alert">{error}</p>}
@@ -148,7 +141,7 @@ function CartPage({ cartItems, updateCartItem, removeFromCart }) {
                 <DrinkSheet
                     item={cartItems[editing]}
                     confirmLabel={t('drink.save')}
-                    onConfirm={(choice) => { updateCartItem(editing, choice); setEditing(null); }}
+                    onConfirm={(choices) => { updateCartItem(editing, { choices }); setEditing(null); }}
                     onClose={() => setEditing(null)}
                 />
             )}

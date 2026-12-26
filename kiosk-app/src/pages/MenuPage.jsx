@@ -1,31 +1,43 @@
 import React, { useState } from 'react';
 import DrinkCard from '../components/DrinkCard';
 import DrinkSheet from '../components/DrinkSheet';
-import { SIZE } from '../menu';
-import { useT } from '../i18n';
+import { defaultChoices } from '../menu';
+import { useLanguage, useT } from '../i18n';
+import { closedText } from '../closed';
 
-// Pass in the title's text key and list of 'drinks' to make this page reusable
-function MenuPage({ titleKey, subtitleKey, drinks, addToCart, loading }) {
+// Pass in the page's title and list of 'drinks' to make this page reusable. A closed shop shows its
+// calm message in place of the drinks.
+function MenuPage({ title, subtitle, drinks, addToCart, loading, closed }) {
     const t = useT();
+    const { lang } = useLanguage();
+    const shut = closed ? closedText(lang, closed) : null;
     const [selected, setSelected] = useState(null);
     return (
         <div className="menu-page">
             <header className="page-header">
-                <h1>{t(titleKey)}</h1>
-                {subtitleKey && <p>{t(subtitleKey)}</p>}
+                <h1>{title}</h1>
+                {subtitle && <p>{subtitle}</p>}
             </header>
-            {loading && <p className="empty-note" role="status">{t('menu.loading')}</p>}
-            {!loading && drinks.length === 0 && <p className="empty-note">{t('menu.empty')}</p>}
-            <div className="drink-grid">
-                {drinks.map((drink) => (
-                    <DrinkCard key={drink.id} drink={drink} onSelect={setSelected} />
-                ))}
-            </div>
+            {shut && (
+                <div className="closed-notice" role="status">
+                    <h2>{t('closed.title')}</h2>
+                    <p>{shut}</p>
+                </div>
+            )}
+            {!shut && loading && <p className="empty-note" role="status">{t('menu.loading')}</p>}
+            {!shut && !loading && drinks.length === 0 && <p className="empty-note">{t('menu.empty')}</p>}
+            {!shut && (
+                <div className="drink-grid">
+                    {drinks.map((drink) => (
+                        <DrinkCard key={drink.id} drink={drink} onSelect={setSelected} />
+                    ))}
+                </div>
+            )}
             {selected && (
                 <DrinkSheet
-                    item={{ drink: selected, size: SIZE.SMALL, sugar: 4, ice: 4 }}
+                    item={{ drink: selected, choices: defaultChoices(selected) }}
                     confirmLabel={t('drink.add')}
-                    onConfirm={(choice) => { addToCart(selected, choice); setSelected(null); }}
+                    onConfirm={(choices) => { addToCart(selected, choices); setSelected(null); }}
                     onClose={() => setSelected(null)}
                 />
             )}

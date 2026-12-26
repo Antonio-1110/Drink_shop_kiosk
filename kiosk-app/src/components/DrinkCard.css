@@ -68,3 +68,32 @@
   font-weight: 400;
   line-height: 1;
 }
+
+/* a drink the shop has run out of: faded, and says so */
+.drink-card.sold-out {
+  cursor: default;
+}
+
+.drink-card.sold-out .drink-art,
+.drink-card.sold-out h3,
+.drink-card.sold-out p,
+.drink-card.sold-out .price {
+  opacity: 0.45;
+}
+
+.drink-card.sold-out .drink-art {
+  filter: grayscale(0.8);
+}
+
+.drink-card.sold-out:hover {
+  box-shadow: none;
+}
+
+.sold-out-tag {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--latte);
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}

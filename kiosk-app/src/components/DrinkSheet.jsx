@@ -1,27 +1,28 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { LEVELS, SIZE, itemPrice } from '../menu';
+import { defaultChoices, localDescription, localName, money, togglePick, unitPrice } from '../menu';
 import DrinkArt from './DrinkArt';
 import NutriGradeMark from './NutriGradeMark';
-import { useT } from '../i18n';
+import { useLanguage, useT } from '../i18n';
 import './DrinkSheet.css';
 
-function ChoiceRow({ label, children }) {
+function ChoiceRow({ label, hint, children }) {
     return (
         <div className="sheet-group" role="group" aria-label={label}>
-            <div className="eyebrow">{label}</div>
+            <div className="eyebrow">{label}{hint && <span className="sheet-hint"> · {hint}</span>}</div>
             <div className="chips">{children}</div>
         </div>
     );
 }
 
-// Choose size, sugar and ice for a drink, as a panel over the menu. `item` is the cart line being
-// added or edited; a designed drink keeps the size it was designed in, so only sugar and ice show.
+// Choose among the options of whatever groups the drink has (size, sugar, ice, toppings, ...),
+// as a panel over the menu. `item` is the cart line being added or edited: { drink, choices }.
 function DrinkSheet({ item, confirmLabel, onConfirm, onClose }) {
     const t = useT();
-    const [choice, setChoice] = useState({ size: item.size, sugar: item.sugar, ice: item.ice });
-    const { drink, custom } = item;
-    const price = itemPrice({ ...item, ...choice });
-    const set = (changes) => setChoice({ ...choice, ...changes });
+    const { lang } = useLanguage();
+    const { drink } = item;
+    const [choices, setChoices] = useState(() => ({ ...defaultChoices(drink), ...item.choices }));
+    const price = unitPrice(drink, choices);
+    const description = localDescription(drink, lang);
     const confirmButton = useRef(null);
     const close = useRef(onClose);
     useEffect(() => { close.current = onClose; });
@@ -34,13 +35,7 @@ function DrinkSheet({ item, confirmLabel, onConfirm, onClose }) {
         return () => window.removeEventListener('keydown', onKey);
     }, []);
 
-    const levelChips = (key, value) => LEVELS.map((level) => (
-        <button key={level.value} aria-pressed={value === level.value} aria-label={`${t(key)} ${level.label}`}
-            className={`chip ${value === level.value ? 'selected' : ''}`}
-            onClick={() => set({ [key === 'drink.sugar' ? 'sugar' : 'ice']: level.value })}>
-            {level.label}
-        </button>
-    ));
+    const tap = (group, code) => setChoices({ ...choices, [group.code]: togglePick(group, choices[group.code] ?? [], code) });
 
     return (
         <div className="sheet-backdrop" onClick={onClose}>
@@ -51,29 +46,39 @@ function DrinkSheet({ item, confirmLabel, onConfirm, onClose }) {
                     <DrinkArt drink={drink} size="lg" />
                 </div>
                 <div className="sheet-body">
-                    <h2 id="sheet-title">{drink.name}</h2>
-                    {drink.description && <p className="sheet-description">{drink.description}</p>}
-                    {/* graded at 100% sugar, as the menu shows it */}
-                    <NutriGradeMark grade={drink.nutri_grade} size="lg" />
+                    <h2 id="sheet-title">{localName(drink, lang)}</h2>
+                    {description && <p className="sheet-description">{description}</p>}
+                    <NutriGradeMark grade={drink.nutri} size="lg" />
 
-                    {!custom && (
-                        <ChoiceRow label={t('drink.size')}>
-                            {[[SIZE.SMALL, t('drink.regular'), drink.s_price], [SIZE.LARGE, t('drink.large'), drink.l_price]].map(([value, label, cost]) => (
-                                <button key={value} aria-pressed={choice.size === value}
-                                    className={`chip ${choice.size === value ? 'selected' : ''}`}
-                                    onClick={() => set({ size: value })}>
-                                    {label} <small className="price">${Number(cost).toFixed(2)}</small>
-                                </button>
-                            ))}
-                        </ChoiceRow>
-                    )}
-                    <ChoiceRow label={t('drink.sugar')}>{levelChips('drink.sugar', choice.sugar)}</ChoiceRow>
-                    <ChoiceRow label={t('drink.ice')}>{levelChips('drink.ice', choice.ice)}</ChoiceRow>
+                    {drink.groups.map((group) => {
+                        const picks = choices[group.code] ?? [];
+                        const label = localName(group, lang);
+                        const hint = group.max > 1 ? t('drink.pickUpTo', { max: group.max }) : null;
+                        return (
+                            <ChoiceRow key={group.code} label={label} hint={hint}>
+                                {group.options.map((option) => {
+                                    const on = picks.includes(option.code);
+                                    const name = localName(option, lang);
+                                    return (
+                                        <button key={option.code} aria-pressed={on} disabled={option.sold_out}
+                                            aria-label={`${label} ${name}`}
+                                            className={`chip ${on ? 'selected' : ''} ${option.sold_out ? 'sold-out' : ''}`}
+                                            onClick={() => tap(group, option.code)}>
+                                            {name}
+                                            {option.sold_out
+                                                ? <small>{t('drink.soldOut')}</small>
+                                                : option.price > 0 && <small className="price">+{money(option.price)}</small>}
+                                        </button>
+                                    );
+                                })}
+                            </ChoiceRow>
+                        );
+                    })}
 
                     <button ref={confirmButton} className="btn btn-primary btn-block sheet-confirm"
-                        onClick={() => onConfirm(choice)}>
+                        onClick={() => onConfirm(choices)}>
                         <span>{confirmLabel}</span>
-                        <span className="price">${price.toFixed(2)}</span>
+                        <span className="price">{money(price)}</span>
                     </button>
                 </div>
             </div>

@@ -332,3 +332,25 @@
 @keyframes bump {
   40% { transform: scale(1.22); }
 }
+
+/* the shop is closed: a calm message in place of the menu */
+.closed-notice {
+  max-width: 560px;
+  margin: 48px 0;
+  padding: 36px 40px;
+  background: var(--latte);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+}
+
+.closed-notice h2 {
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.closed-notice p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1.5;
+}

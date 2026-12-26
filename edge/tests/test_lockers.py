@@ -20,7 +20,7 @@ class LockerTests(unittest.TestCase):
     def test_ready_report_names_the_locker_and_an_orders_cups_share_one(self):
         backend = FakeBackend([job(1, milk=False, cups=2), job(2, milk=False)])
         svc, hw, _ = service(backend)
-        self.assertEqual(svc.tick(), [(1, 'READY'), (2, 'READY')])
+        self.assertEqual(svc.tick(), [(1, 'ready'), (2, 'ready')])
         self.assertEqual(backend.ready_lockers, {1: [1], 2: [2]})
         self.assertEqual(hw.pickup.cups, {1: 2, 2: 1})
 
@@ -30,7 +30,7 @@ class LockerTests(unittest.TestCase):
         svc.tick()
         backend.unlocks.append({'id': 'u-1', 'locker': 1, 'order': 1})
         self.assertEqual(svc.check_lockers(), [1])
-        self.assertEqual(backend.unlock_results, [('u-1', 'OPENED', '')])
+        self.assertEqual(backend.unlock_results, [('u-1', 'opened', '')])
         self.assertEqual(svc.status()['open_lockers'], [1])
         self.assertIn('pickup: locker 1 door open', hw.sim.actions)
         # still open a moment later: nothing to report
@@ -60,7 +60,7 @@ class LockerTests(unittest.TestCase):
         backend.unlocks.append({'id': 'u-1', 'locker': 3, 'order': 7})
         self.assertEqual(svc.check_lockers(), [])
         [(unlock_id, status, reason)] = backend.unlock_results
-        self.assertEqual((unlock_id, status), ('u-1', 'FAILED'))
+        self.assertEqual((unlock_id, status), ('u-1', 'failed'))
         self.assertIn("latch didn't release", reason)
         self.assertEqual(hw.module_states()['pickup'], 'fault')
 

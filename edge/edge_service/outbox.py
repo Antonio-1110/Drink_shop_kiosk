@@ -21,9 +21,17 @@ class Outbox:
         self.sending = threading.Lock()  # one flush at a time (main loop and lockers thread)
         self.pending, self.current = [], None
         if path and os.path.exists(path):
-            with open(path) as f:
-                saved = json.load(f)
-            self.pending, self.current = saved.get('pending', []), saved.get('current')
+            try:
+                with open(path) as f:
+                    saved = json.load(f)
+                self.pending, self.current = list(saved.get('pending', [])), saved.get('current')
+            except (ValueError, AttributeError, TypeError, OSError) as e:
+                # unreadable: keep the file for a look, start empty rather than refuse to start
+                logger.error("Can't read %s (%s); moved aside, starting empty", path, e)
+                try:
+                    os.replace(path, path + '.unreadable')
+                except OSError:
+                    pass
 
     def _save(self):
         if not self.path:
@@ -65,20 +73,24 @@ class Outbox:
             except BackendUnavailable:
                 return False
             except BackendRefused as e:
+                # includes reports saved by the old version about orders the base doesn't know (404)
                 logger.error("Backend refused %s: %s %s", message, e.code, e.data)
+            except (KeyError, TypeError, AttributeError) as e:
+                logger.error("Dropping malformed saved report %s (%s)", message, e)
             with self.lock:
                 self.pending.pop(0)
                 self._save()
 
 
 def deliver(client, message):
-    if message['kind'] == 'progress':
+    kind = message.get('kind') if isinstance(message, dict) else None
+    if kind == 'progress':
         client.report_progress(message['order'], message['status'], message.get('reason', ''), message.get('lockers'))
-    elif message['kind'] == 'unlock':
+    elif kind == 'unlock':
         client.unlock_result(message['id'], message['status'], message.get('reason', ''))
-    elif message['kind'] == 'door':
+    elif kind == 'door':
         client.locker_door(message['locker'], message['door_open'], message.get('empty'), message.get('fault', ''))
-    elif message['kind'] == 'temperatures':
+    elif kind == 'temperatures':
         client.send_temperatures(message['readings'])
     else:
         logger.error("Dropping unknown message %s", message)

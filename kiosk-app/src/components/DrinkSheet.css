@@ -81,3 +81,9 @@
     height: 220px;
   }
 }
+
+.sheet-hint {
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 500;
+}

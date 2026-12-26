@@ -60,16 +60,16 @@ class ProbeTest(unittest.TestCase):
         self.assertTrue(svc.lock.tripped)
         self.assertIn('silent', svc.lock.reason)
         # the silent probe is reported to the backend as too warm, so its lock goes on too
-        self.assertTrue(backend.sfa_locked)
+        self.assertTrue(backend.chill_locked)
 
     def test_dairy_lock_still_makes_drinks_without_milk(self):
         backend = FakeBackend([job(1, milk=False), job(2, milk=True)])
         svc, _, _ = service(backend)
         svc.check_in()
         svc.lock.trip('test')
-        self.assertEqual(svc.make_next(), (1, 'READY'))
-        self.assertEqual(svc.make_next()[1], 'FAILED')
-        self.assertIn('dairy lock', backend.progress[-1][2])
+        self.assertEqual(svc.make_next(), (1, 'ready'))
+        self.assertEqual(svc.make_next()[1], 'failed')
+        self.assertIn('locked', backend.progress[-1][2])
 
 
 class LoopTest(unittest.TestCase):
@@ -108,13 +108,13 @@ class TransportTest(unittest.TestCase):
     def test_non_json_error_page_still_counts_as_refused(self):
         client = BackendClient('http://x/', 'k', transport=lambda *a: (403, b'<html>Forbidden</html>'))
         with self.assertRaises(BackendRefused) as caught:
-            client.heartbeat('ONLINE', {})
+            client.heartbeat('online', {})
         self.assertIsNone(caught.exception.data)
 
 
 class CommandLineTest(unittest.TestCase):
     def setUp(self):
-        env = {k: v for k, v in os.environ.items() if not k.startswith(('EDGE_', 'KIOSK_'))}
+        env = {k: v for k, v in os.environ.items() if not k.startswith(('EDGE_', 'KIOSK_', 'MACHINE_'))}
         patcher = mock.patch.dict(os.environ, env, clear=True)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -134,6 +134,23 @@ class CommandLineTest(unittest.TestCase):
         os.environ['KIOSK_KEY_FILE'] = f.name
         self.assertEqual(cli.read_key(cli.parse([])), 'secret-key')
         self.assertEqual(cli.read_key(cli.parse(['--key', ' flag-key '])), 'flag-key')
+
+    def test_new_key_names_win_and_the_default_backend_is_the_base(self):
+        os.environ.update({'KIOSK_KEY': 'old', 'MACHINE_KEY': 'new'})
+        args = cli.parse([])
+        self.assertEqual(args.key, 'new')
+        self.assertEqual(args.backend, 'http://127.0.0.1:8097')
+        with tempfile.NamedTemporaryFile('w', delete=False) as f:
+            f.write('mac_file\n')
+        self.addCleanup(os.unlink, f.name)
+        del os.environ['MACHINE_KEY'], os.environ['KIOSK_KEY']
+        os.environ['MACHINE_KEY_FILE'] = f.name
+        self.assertEqual(cli.read_key(cli.parse([])), 'mac_file')
+
+    def test_bad_dispenser_settings_refuse_to_start(self):
+        os.environ['EDGE_DISPENSERS'] = '{"water": "tap"}'
+        with tempfile.TemporaryDirectory() as d, self.assertLogs('edge', 'ERROR'):
+            self.assertEqual(cli.main(['--once', '--key', 'k', '--data-dir', d]), 2)
 
     def test_settings_from_the_environment_and_flags(self):
         os.environ.update({'EDGE_FAULTS': 'warm_fridge,out_of_cups', 'EDGE_PORT': '9090', 'EDGE_HEARTBEAT_SECONDS': ''})
@@ -156,7 +173,7 @@ class CommandLineTest(unittest.TestCase):
             code = cli.main(['--once', '--key', 'k', '--data-dir', d, '--step-seconds', '0'])
             self.assertTrue(os.path.isdir(d))
         self.assertEqual(code, 0)
-        self.assertEqual(backend.progress[0][:2], (1, 'READY'))
+        self.assertEqual(backend.progress[0][:2], (1, 'ready'))
 
 
 if __name__ == '__main__':
