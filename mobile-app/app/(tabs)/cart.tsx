@@ -1,43 +1,39 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import ClosedBanner from '@/components/ClosedBanner';
 import DrinkArt from '@/components/DrinkArt';
-import DrinkSheet from '@/components/DrinkSheet';
 import ErrorBanner from '@/components/ErrorBanner';
+import ItemSheet from '@/components/ItemSheet';
+import CartNotice from '@/components/Notice';
+import PickupPicker from '@/components/PickupPicker';
 import { colors, fonts } from '@/constants/theme';
 import { ApiError, placeOrder } from '@/lib/api';
 import { useCart } from '@/lib/cart';
-import { Translate, useT } from '@/lib/i18n';
-import { CartItem, cartCount, cartTotal, formatPrice, lineQty, lineTotal, LEVELS, MAX_ORDER_DRINKS, SIZE } from '@/lib/menu';
+import { Translate, useLanguage, useT } from '@/lib/i18n';
+import {
+  CartLine, cartTotal, describeChoices, findItem, formatMoney, lineCount, lineTotal, pick, toPlaceLines,
+} from '@/lib/menu';
+import { formatWhen, orderingMode, pickupSlots } from '@/lib/shopTime';
 
-const levelLabel = (value: number) => LEVELS.find((level) => level.value === value)?.label;
-// why the shop can't take orders (the backend's 503 `reason`); nothing is placed or charged
-const SHOP_CLOSED = ['machine_offline', 'maintenance', 'machine_not_ready'];
+const CLOSED = ['closed', 'paused', 'machine_offline', 'maintenance', 'machine_not_ready'];
 
-// what the customer should see when the backend turns the order down
-function orderErrorMessage(err: ApiError, cartItems: CartItem[], t: Translate) {
-  if (err.data?.offline) return t('cart.offline');
-  if (err.status === 503 && SHOP_CLOSED.includes(err.data?.reason)) return t(`closed.${err.data.reason}`);
+// what the customer should see when the base turns the order down
+function orderErrorMessage(err: ApiError, t: Translate) {
+  if (err.offline) return t('cart.offline');
   if (err.status === 429) return t('cart.busy');
-  // more drinks than the backend allows (its limit may differ from ours)
-  if (err.status === 400 && err.data?.items) return t('cart.tooMany', { max: MAX_ORDER_DRINKS });
-  // the backend lists the drinks and designer ingredients it no longer has stock for
-  const soldOutIds: number[] = err.data?.drinks ?? [];
-  const soldOutCodes: string[] = err.data?.options ?? [];
-  const soldOut = cartItems
-    .filter((item) => (item.custom
-      ? item.custom.picks.some((code) => soldOutCodes.includes(code))
-      : soldOutIds.includes(item.drink.id)))
-    .map((item) => item.drink.name);
-  return soldOut.length ? t('cart.soldOut', { names: [...new Set(soldOut)].join(', ') }) : err.message;
+  if (err.code === 'bad_pickup_time') return t('err.bad_pickup_time');
+  if (err.status === 503 && CLOSED.includes(err.code)) {
+    return err.message.includes('that time') ? t('err.closed_at_pickup') : t(`closed.${err.code}`);
+  }
+  if (err.code === 'unavailable') return t('err.unavailable', { message: err.message });
+  return t('err.other', { message: err.message });
 }
 
-// − 2 + : one less (a bin at 1, which removes the line) or one more of the same cup
-function Quantity({ item, onChange }: { item: CartItem; onChange: (qty: number) => void }) {
+// − 2 + : one less (a cross at 1, which removes the line) or one more of the same cup
+function Quantity({ name, qty, onChange }: { name: string; qty: number; onChange: (qty: number) => void }) {
   const t = useT();
-  const qty = lineQty(item);
-  const name = item.drink.name;
   return (
     <View style={styles.qty}>
       <Pressable accessibilityRole="button" accessibilityLabel={t(qty === 1 ? 'cart.remove' : 'cart.less', { name })}
@@ -54,104 +50,123 @@ function Quantity({ item, onChange }: { item: CartItem; onChange: (qty: number) 
 }
 
 export default function CartScreen() {
-  const { shop, cartItems, updateCartItem, removeFromCart, saveOrder } = useCart();
+  const { shop, menu, lines, setQty, setChoices, saveOrder, clearCart, pickup, setPickup, keyForCart, reloadMenu } = useCart();
   const t = useT();
+  const { lang } = useLanguage();
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [editing, setEditing] = useState<number | null>(null); // the line whose options are open
-  const total = cartTotal(cartItems);
-  const count = cartCount(cartItems);
-  const tooMany = count > MAX_ORDER_DRINKS;
-  const tooManyText = t('cart.tooMany', { max: MAX_ORDER_DRINKS });
-  const blocked = cartItems.length === 0 || submitting || tooMany;
+  const [editing, setEditing] = useState<number | null>(null);
 
-  const checkout = async () => {
-    if (!shop) return;
-    setSubmitting(true);
-    setError(null);
-    try {
-      const order = await placeOrder(shop.id, cartItems);
-      saveOrder(order, count);
-      router.push({ pathname: '/payment/[orderId]', params: { orderId: order.id } });
-    } catch (err) {
-      setError(orderErrorMessage(err as ApiError, cartItems, t));
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  // a chosen time that has slipped into the past, or that the shop no longer offers, goes back to "as soon as possible"
+  useEffect(() => {
+    if (!pickup || !shop) return;
+    const mode = orderingMode(shop);
+    if (mode === 'none' || !pickupSlots(shop).some((s) => s.iso === pickup)) setPickup(null);
+  }, [pickup, shop]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (cartItems.length === 0) {
+  if (lines.length === 0 || !shop) {
     return (
       <View style={[styles.screen, styles.emptyScreen]}>
         <Text style={styles.emptyTitle}>{t('cart.emptyTitle')}</Text>
-        <Text style={styles.muted}>{t('cart.emptyText')}</Text>
+        <Text style={styles.muted}>{shop ? t('cart.emptyText') : t('cart.noShop')}</Text>
         <Pressable accessibilityRole="button" onPress={() => router.navigate('/')} style={styles.payButton}>
           <Text style={styles.payText}>{t('cart.browse')}</Text>
         </Pressable>
       </View>
     );
   }
+  if (!menu) {
+    return <View style={styles.screen}><ActivityIndicator style={{ marginTop: 60 }} color={colors.primary} accessibilityLabel={t('cart.loading')} /></View>;
+  }
+
+  const mode = orderingMode(shop);
+  const total = cartTotal(menu, lines);
+  const count = lineCount(lines);
+  // a shop closed for its hours takes orders only for a time when it is open
+  const needsTime = mode === 'later' && !pickup;
+  const blocked = submitting || mode === 'none' || needsTime;
+  const money = (n: number) => formatMoney(n, menu.currency, lang);
+
+  const checkout = async () => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      const key = keyForCart();
+      const placed = await placeOrder(shop.id, toPlaceLines(lines), pickup, key);
+      saveOrder(placed, shop, count);
+      clearCart();
+      router.push({ pathname: '/order/[orderId]', params: { orderId: placed.id } });
+    } catch (err) {
+      const e = err as ApiError;
+      setError(orderErrorMessage(e, t));
+      // the menu may have moved on (something sold out), or the shop's state changed
+      if (e.status === 409 || e.status === 503) reloadMenu();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const edit = editing === null ? null : lines[editing];
+  const editItem = edit ? findItem(menu, edit.itemId) ?? null : null;
+  const lineName = (l: CartLine) => pick(l.names, l.name, lang);
 
   return (
     <View style={styles.screen}>
-      <FlatList
-        data={cartItems}
-        keyExtractor={(_, index) => String(index)}
-        contentContainerStyle={styles.list}
-        ListHeaderComponent={shop ? <Text style={styles.pickup}>{t('cart.pickUpAt', { shop: shop.name })}</Text> : null}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
-        renderItem={({ item, index }) => (
-          <View style={styles.item}>
-            <DrinkArt drink={item.drink} size={64} rounded={12} />
-            <View style={styles.itemMain}>
-              <View style={styles.itemHeader}>
-                <Text style={styles.itemName} numberOfLines={2}>{item.drink.name}</Text>
-                <Text style={styles.itemPrice}>{formatPrice(lineTotal(item))}</Text>
+      <ScrollView contentContainerStyle={styles.list}>
+        <View style={styles.page}>
+          <ClosedBanner shop={shop} />
+          <CartNotice />
+          <Text style={styles.pickup}>{t('cart.pickUpAt', { shop: shop.name })}</Text>
+          {lines.map((line, index) => {
+            const item = findItem(menu, line.itemId);
+            const name = lineName(line);
+            return (
+              <View key={`${line.itemId}-${index}`} style={styles.item}>
+                <DrinkArt drink={{ name: line.name, category: menu.categories.find((c) => c.items.some((i) => i.id === line.itemId))?.name, image_url: item?.image_url }} size={64} rounded={12} />
+                <View style={styles.itemMain}>
+                  <View style={styles.itemHeader}>
+                    <Text style={styles.itemName} numberOfLines={2}>{name}</Text>
+                    <Text style={styles.itemPrice}>{money(lineTotal(menu, line))}</Text>
+                  </View>
+                  <Text style={styles.itemDetail}>{describeChoices(item, line.options, lang)}</Text>
+                  <View style={styles.itemActions}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t('cart.editLabel', { name })}
+                      onPress={() => setEditing(index)} style={styles.editButton}>
+                      <Text style={styles.link}>{t('cart.edit')}</Text>
+                    </Pressable>
+                    <Quantity name={name} qty={line.qty} onChange={(qty) => { setError(null); setQty(index, qty); }} />
+                  </View>
+                </View>
               </View>
-              {item.custom && <Text style={styles.customTag}>{t('cart.designed')}</Text>}
-              <Text style={styles.itemDetail}>
-                {t('cart.detail', {
-                  size: t(item.size === SIZE.LARGE ? 'drink.large' : 'drink.regular'),
-                  sugar: levelLabel(item.sugar) ?? '',
-                  ice: levelLabel(item.ice) ?? '',
-                })}
-              </Text>
-              <View style={styles.itemActions}>
-                <Pressable accessibilityRole="button" accessibilityLabel={t('cart.editLabel', { name: item.drink.name })}
-                  onPress={() => setEditing(index)} style={styles.editButton}>
-                  <Text style={styles.link}>{t('cart.edit')}</Text>
-                </Pressable>
-                <Quantity item={item} onChange={(qty) => {
-                  setError(null);
-                  if (qty < 1) removeFromCart(index);
-                  else updateCartItem(index, { qty });
-                }} />
-              </View>
-            </View>
-          </View>
-        )}
-      />
+            );
+          })}
+          {mode !== 'none' && <PickupPicker shop={shop} value={pickup} onChange={setPickup} />}
+          {pickup && <Text style={styles.chosen}>{t('pickup.chosen', { when: formatWhen(pickup, shop, lang) })}</Text>}
+          <Text style={styles.next}>{shop.pay_when === 'later' ? t('cart.payLater') : t('cart.payNext')}</Text>
+        </View>
+      </ScrollView>
 
-      <ErrorBanner message={error ?? (tooMany ? tooManyText : null)} />
+      <ErrorBanner message={error} />
 
       <View style={styles.footer}>
-        <View>
-          <Text style={styles.footerLabel}>{t('cart.drinks', { count })}</Text>
-          <Text style={styles.total}>{formatPrice(total)}</Text>
+        <View style={styles.footerInner}>
+          <View>
+            <Text style={styles.footerLabel}>{t('cart.drinks', { count })}</Text>
+            <Text style={styles.total}>{money(total)}</Text>
+          </View>
+          <Pressable accessibilityRole="button" onPress={checkout} disabled={blocked} style={[styles.payButton, blocked && { opacity: 0.5 }]}>
+            <Text style={styles.payText}>{submitting ? t('cart.placing') : t(mode === 'later' ? 'cart.placeLater' : 'cart.place')}</Text>
+          </Pressable>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={checkout}
-          disabled={blocked}
-          style={[styles.payButton, blocked && { opacity: 0.5 }]}>
-          <Text style={styles.payText}>{submitting ? t('cart.placing') : t('cart.place')}</Text>
-        </Pressable>
       </View>
 
-      <DrinkSheet
-        item={editing === null ? null : cartItems[editing] ?? null}
-        confirmLabel={t('drink.save')}
-        onConfirm={(choice) => { if (editing !== null) updateCartItem(editing, choice); setEditing(null); }}
+      <ItemSheet
+        item={editItem}
+        category=""
+        currency={menu.currency}
+        initial={edit?.options}
+        confirmLabel={t('item.save')}
+        onConfirm={(choices) => { if (editing !== null) setChoices(editing, choices); setEditing(null); }}
         onClose={() => setEditing(null)}
       />
     </View>
@@ -160,18 +175,17 @@ export default function CartScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
+  page: { width: '100%', maxWidth: 560, alignSelf: 'center' },
   emptyScreen: { alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24 },
   emptyTitle: { fontFamily: fonts.serif, fontSize: 26, color: colors.text },
-  list: { paddingVertical: 8 },
-  pickup: { fontFamily: fonts.sans, color: colors.muted, paddingHorizontal: 16, paddingBottom: 8 },
-  separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginLeft: 94 },
-  item: { flexDirection: 'row', gap: 14, paddingVertical: 14, paddingHorizontal: 16 },
+  list: { paddingVertical: 8, paddingBottom: 24 },
+  pickup: { fontFamily: fonts.sans, color: colors.muted, paddingHorizontal: 16, paddingVertical: 12 },
+  item: { flexDirection: 'row', gap: 14, paddingVertical: 14, paddingHorizontal: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   itemMain: { flex: 1, gap: 3 },
   itemHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   itemName: { fontFamily: fonts.serif, fontSize: 17, color: colors.text, flexShrink: 1 },
   itemPrice: { fontFamily: fonts.sansBold, fontSize: 15, color: colors.text },
-  customTag: { fontFamily: fonts.sansBold, fontSize: 10, letterSpacing: 1, color: colors.primary },
-  itemDetail: { fontFamily: fonts.sans, fontSize: 13, color: colors.muted },
+  itemDetail: { fontFamily: fonts.sans, fontSize: 13, color: colors.muted, lineHeight: 18 },
   itemActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   editButton: { minHeight: 44, minWidth: 64, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, borderColor: colors.border },
   qty: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 22 },
@@ -179,16 +193,10 @@ const styles = StyleSheet.create({
   qtySign: { fontSize: 22, lineHeight: 26, color: colors.primary, fontFamily: fonts.sans },
   qtyValue: { minWidth: 22, textAlign: 'center', fontFamily: fonts.sansBold, fontSize: 16, color: colors.text },
   link: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.primary },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-    backgroundColor: colors.surface,
-  },
+  chosen: { fontFamily: fonts.sansBold, color: colors.primary, paddingHorizontal: 16, textAlign: 'center' },
+  next: { fontFamily: fonts.sans, color: colors.muted, textAlign: 'center', padding: 16 },
+  footer: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, backgroundColor: colors.surface },
+  footerInner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, width: '100%', maxWidth: 560, alignSelf: 'center' },
   muted: { fontFamily: fonts.sans, color: colors.muted, textAlign: 'center' },
   footerLabel: { fontFamily: fonts.sans, color: colors.muted },
   total: { fontFamily: fonts.serif, fontSize: 26, color: colors.text },

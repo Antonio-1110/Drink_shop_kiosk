@@ -4,6 +4,18 @@ Self-order kiosk for a drink shop: a React + Vite touchscreen UI and a Django RE
 
 New here (person or agent)? [AGENTS.md](AGENTS.md) routes you: the [repo map](docs/map/AGENTS.md) of the backend, the [business plan](docs/business/business-plan.md) (costs per drink, payment fees, break-even) and the [hardware spec](docs/hardware-spec.md).
 
+
+## Moving to the shared base
+
+The touchscreen (`kiosk-app/`), the phone ordering site (`mobile-app/`) and the machine program (`edge/`) now use the shared base in the POS repo (`Antonio-1110/pos`, `backend/`). `kiosk_backend/` is the old backend: it stays until the base also has custom drinks and the technician app, and the sections below still describe it. To try the new setup with test payments and a simulated machine:
+
+```bash
+sh ~/pos/backend/demo.sh   # a practice copy of the base, on port 8097
+./demo.sh                  # builds and starts the screens; ./demo.sh stop ends them
+```
+
+Kiosk: http://localhost:8098. Pickup screen: http://localhost:8098/pickup. Phone site: http://localhost:8099.
+
 ## Run it locally
 
 The quick way, from the repo root (needs Python 3 and Node.js):

@@ -3,28 +3,34 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import DrinkArt from '@/components/DrinkArt';
 import NutriGradeMark from '@/components/NutriGradeMark';
 import { colors, fonts } from '@/constants/theme';
-import { useT } from '@/lib/i18n';
-import { Drink, formatPrice } from '@/lib/menu';
+import { useLanguage, useT } from '@/lib/i18n';
+import { formatMoney, fromPrice, Item, pick } from '@/lib/menu';
 
-// One drink on the phone menu: a full-width row, so names and descriptions have room and the
-// whole row is one easy target. Tapping it opens the drink's options (see DrinkSheet).
-export default function DrinkCard({ drink, onSelect }: { drink: Drink; onSelect: (drink: Drink) => void }) {
+// One drink on the menu: a full-width row. Tapping it opens its choices (see ItemSheet).
+export default function DrinkCard({ item, category, currency, onSelect }: {
+  item: Item; category: string; currency: string; onSelect: (item: Item) => void;
+}) {
   const t = useT();
-  const from = Math.min(Number(drink.s_price), Number(drink.l_price));
+  const { lang } = useLanguage();
+  const name = pick(item.names, item.name, lang);
+  const description = pick(item.descriptions, item.description, lang);
+  const price = formatMoney(fromPrice(item), currency, lang);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('drink.from', { name: drink.name, price: formatPrice(from) })}
-      onPress={() => onSelect(drink)}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.cream }]}>
-      <DrinkArt drink={drink} size={88} />
+      accessibilityState={{ disabled: item.sold_out }}
+      accessibilityLabel={t('item.from', { name, price })}
+      disabled={item.sold_out}
+      onPress={() => onSelect(item)}
+      style={({ pressed }) => [styles.row, item.sold_out && { opacity: 0.5 }, pressed && { backgroundColor: colors.cream }]}>
+      <DrinkArt drink={{ name: item.name, category, image_url: item.image_url }} size={88} />
       <View style={styles.info}>
-        <Text style={styles.name} numberOfLines={2}>{drink.name}</Text>
-        {drink.description ? <Text style={styles.description} numberOfLines={2}>{drink.description}</Text> : null}
-        <NutriGradeMark grade={drink.nutri_grade} />
+        <Text style={styles.name} numberOfLines={2}>{name}</Text>
+        {description ? <Text style={styles.description} numberOfLines={2}>{description}</Text> : null}
+        <NutriGradeMark info={item.info} />
         <View style={styles.foot}>
-          <Text style={styles.price}>{formatPrice(from)}</Text>
-          <View style={styles.add}><Text style={styles.addText}>+</Text></View>
+          <Text style={styles.price}>{item.sold_out ? t('menu.soldOut') : price}</Text>
+          {!item.sold_out && <View style={styles.add}><Text style={styles.addText}>+</Text></View>}
         </View>
       </View>
     </Pressable>

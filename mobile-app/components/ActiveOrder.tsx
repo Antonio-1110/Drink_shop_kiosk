@@ -3,57 +3,52 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts } from '@/constants/theme';
-import { fetchOrderStatus, isPaid } from '@/lib/api';
+import { fetchOrder } from '@/lib/api';
 import { SavedOrder, useCart } from '@/lib/cart';
 import { useT } from '@/lib/i18n';
+import type { OrderStatus } from '@/lib/menu';
 
 const POLL_MS = 15000;
-// an order older than this isn't worth a banner any more
-const SHOW_MS = 12 * 60 * 60 * 1000;
-const DONE = ['COLLECTED', 'CANCELLED'];
+const DONE: OrderStatus[] = ['collected', 'cancelled'];
 
-// The customer's latest order that isn't collected yet, at the top of the menu, so the pickup code
-// is one tap away even after the app was closed.
-export default function ActiveOrder() {
+// Every open order of this phone, at the top of the menu, so the pickup code is one tap away
+// even after the tab was closed.
+export default function ActiveOrders() {
   const { orders } = useCart();
-  // checked when the menu opens, which is often enough for a 12-hour cut-off
-  const [since] = useState(() => Date.now() - SHOW_MS);
-  const order = orders.find((o) => !o.finished && o.placedAt > since);
-  return order ? <Banner key={order.id} order={order} /> : null;
+  const open = orders.filter((o) => !o.finished);
+  return <>{open.map((o) => <Banner key={o.id} order={o} />)}</>;
 }
 
 function Banner({ order }: { order: SavedOrder }) {
   const { finishOrder } = useCart();
   const t = useT();
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useState<OrderStatus | null>(null);
 
   useEffect(() => {
     let stopped = false;
-    const check = () => fetchOrderStatus(order.id, order.order_token)
+    const check = () => fetchOrder(order.id, order.token)
       .then((res) => {
         if (stopped) return;
         if (DONE.includes(res.status)) finishOrder(order.id);
         else setStatus(res.status);
       })
-      .catch(() => {});
+      .catch((e) => { if (!stopped && e.status === 404) finishOrder(order.id); });
     check();
     const timer = setInterval(check, POLL_MS);
     return () => { stopped = true; clearInterval(timer); };
   }, [order.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const label = status === 'PREPARING' || status === 'READY'
-    ? t(`status.${status}`)
-    : t(isPaid(status ?? undefined) ? 'status.paid' : 'status.unpaid');
-  const ready = status === 'READY';
-
+  const ready = status === 'ready';
+  const label = status === 'placed' ? t('say.placed') : status === 'ready' ? t('step.ready') : status === 'making' ? t('step.making')
+    : status === 'queued' ? t('step.paid') : '';
   return (
     <Pressable accessibilityRole="button"
-      onPress={() => router.push({ pathname: '/payment/[orderId]', params: { orderId: order.id } })}
+      onPress={() => router.push({ pathname: '/order/[orderId]', params: { orderId: order.id } })}
       style={({ pressed }) => [styles.banner, ready && styles.ready, pressed && { opacity: 0.85 }]}>
       <View style={[styles.dot, ready && styles.dotReady]} />
       <View style={{ flex: 1 }}>
-        <Text style={styles.title}>{status ? t('menu.activeOrder', { id: order.id, status: label }) : t('menu.order', { id: order.id })}</Text>
-        <Text style={styles.hint}>{t('menu.activeHint')}</Text>
+        <Text style={styles.title}>{t('menu.order', { number: order.number, shop: order.shop.name })}</Text>
+        <Text style={styles.hint}>{label ? `${label} · ` : ''}{t('menu.activeHint')}</Text>
       </View>
       <Text style={styles.arrow}>›</Text>
     </Pressable>
@@ -61,19 +56,7 @@ function Banner({ order }: { order: SavedOrder }) {
 }
 
 const styles = StyleSheet.create({
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginHorizontal: 16,
-    marginTop: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 16,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 12, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   ready: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent },
   dotReady: { backgroundColor: colors.primary },

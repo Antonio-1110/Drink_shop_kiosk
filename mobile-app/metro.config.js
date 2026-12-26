@@ -1,9 +1,9 @@
 // Adds an /api proxy to the Expo dev server, like the kiosk's vite.config.js,
-// so the web build can call the Django backend on port 8000 without CORS.
+// so the web build can call the shared base without CORS. The base is at BASE_PORT (default 8097).
 const http = require('http');
 const { getDefaultConfig } = require('expo/metro-config');
 
-const BACKEND = { host: 'localhost', port: 8000 };
+const BACKEND = { host: 'localhost', port: Number(process.env.BASE_PORT || 8097) };
 
 const config = getDefaultConfig(__dirname);
 
@@ -19,7 +19,7 @@ config.server.enhanceMiddleware = (middleware) => (req, res, next) => {
   );
   proxied.on('error', () => {
     res.writeHead(502, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ error: 'Backend is not running on port 8000' }));
+    res.end(JSON.stringify({ error: 'offline', message: 'The shared base is not running on port ' + BACKEND.port }));
   });
   req.pipe(proxied);
 };

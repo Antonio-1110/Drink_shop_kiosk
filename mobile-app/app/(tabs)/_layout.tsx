@@ -4,10 +4,10 @@ import { SymbolView } from 'expo-symbols';
 import { colors, fonts } from '@/constants/theme';
 import { useCart } from '@/lib/cart';
 import { useT } from '@/lib/i18n';
-import { cartCount } from '@/lib/menu';
+import { lineCount } from '@/lib/menu';
 
 export default function TabLayout() {
-  const { cartItems } = useCart();
+  const { lines } = useCart();
   const t = useT();
 
   return (
@@ -39,7 +39,7 @@ export default function TabLayout() {
           title: t('title.order'),
           tabBarLabel: t('tab.order'),
           tabBarBadgeStyle: { backgroundColor: colors.accent },
-          tabBarBadge: cartCount(cartItems) || undefined,
+          tabBarBadge: lineCount(lines) || undefined,
           tabBarIcon: ({ color }) => (
             <SymbolView name={{ ios: 'cart', android: 'shopping_cart', web: 'shopping_cart' }} tintColor={color} size={26} />
           ),

@@ -12,7 +12,7 @@ import { useT } from '@/lib/i18n';
 import {
   categories, Design, DesignerOptions, designName, designNutrition, designPrice, designToCartItem,
   encodeDesign, ingredientPrice, missingChoice, newDesign, recipe, RecipeLine, togglePick,
-} from '@/lib/designer';
+} from './designer-lib';
 import { formatPrice } from '@/lib/menu';
 import { GRADE_COLORS } from '@/lib/nutrigrade';
 

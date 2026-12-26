@@ -47,9 +47,9 @@ function Screens() {
           headerTintColor: colors.primary,
         }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="designer" options={{ title: t('title.designer') }} />
+          {/* The drink designer is hidden: the base has no designer yet. Its files are kept in parked/. */}
           <Stack.Screen name="shops" options={{ title: t('title.shops'), presentation: 'modal' }} />
-          <Stack.Screen name="payment/[orderId]" options={{ title: t('title.payment'), headerBackVisible: false, headerLeft: () => null, gestureEnabled: false }} />
+          <Stack.Screen name="order/[orderId]" options={{ title: t('title.orderPage'), headerBackVisible: false, headerLeft: () => null, gestureEnabled: false }} />
         </Stack>
       </ThemeProvider>
   );

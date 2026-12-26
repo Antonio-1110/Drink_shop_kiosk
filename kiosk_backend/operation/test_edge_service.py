@@ -2,6 +2,7 @@
 simulator driver. The edge's HTTP calls go through Django's test client instead of the network."""
 import os
 import sys
+import unittest
 
 from ordering.models import Order
 from .models import Kiosk, Locker
@@ -16,6 +17,7 @@ from edge_service.service import EdgeService  # noqa: E402
 S = Order.Status
 
 
+@unittest.skip('edge/ now talks to the shared base (pos/backend), not to this backend')
 class EdgeServiceEndToEndTests(MachineTestBase):
     def edge(self, faults=(), **options):
         def transport(method, url, headers, body, timeout):
