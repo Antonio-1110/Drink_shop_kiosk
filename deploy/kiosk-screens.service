@@ -1,0 +1,16 @@
+# The kiosk and pickup screens with a simulated drink machine. deploy/live.sh writes the settings file.
+[Unit]
+Description=Drink kiosk screens (port 8098)
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%h/apps/kiosk/edge
+EnvironmentFile=%h/.local/share/kiosk-live/screens.env
+ExecStart=/usr/bin/python3 -m edge_service
+Restart=always
+RestartSec=3
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

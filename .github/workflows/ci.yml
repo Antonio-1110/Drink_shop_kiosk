@@ -1,6 +1,8 @@
 # Runs on every pull request and on pushes to main. Each job checks that its folder exists
 # first and passes without doing anything when it doesn't. Security audits are in
 # security.yml.
+# When everything passes on main, the version goes live: the branch `live` moves to it, and the server installs
+# whatever `live` points at within a few minutes (deploy/live.sh; how it works: deploy/server/README.md in the POS repo).
 name: CI
 
 on:
@@ -15,6 +17,11 @@ concurrency:
 
 permissions:
   contents: read
+
+env:
+  # yes: a version on main goes live by itself once the tests pass.
+  # no:  it waits until someone presses "Run workflow" (GitHub > Actions > CI > Run workflow > main).
+  AUTO_LIVE: "yes"
 
 jobs:
   backend:
@@ -188,7 +195,7 @@ jobs:
       - name: Lint
         if: steps.present.outputs.yes
         run: npm run lint
-      # includes src/parity.test.js: the kiosk's and the phone app's drink previews against the
+      # includes src/parity.test.js: the kiosk's drink previews against the
       # backend's prices and Nutri-Grades in test-cases/ (written by ordering/test_app_parity.py)
       - name: Test
         if: steps.present.outputs.yes
@@ -197,30 +204,27 @@ jobs:
         if: steps.present.outputs.yes
         run: npm run build
 
-  mobile:
-    name: Mobile app lint and typecheck
+  live:
+    name: Go live
+    needs: [backend, lint-python, docker, edge, kiosk]
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: mobile-app
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v7
-      - id: present
-        working-directory: .
+      - name: Point the live branch at this version
+        if: env.AUTO_LIVE == 'yes' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -f mobile-app/package.json ]; then echo "yes=true" >> "$GITHUB_OUTPUT"
-          else echo "No mobile-app/ on this branch, skipping."; fi
-      - if: steps.present.outputs.yes
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: mobile-app/package-lock.json
-      - if: steps.present.outputs.yes
-        run: npm ci --no-audit --no-fund
-      - name: Lint
-        if: steps.present.outputs.yes
-        run: npm run lint
-      - name: Typecheck
-        if: steps.present.outputs.yes
-        run: npm run typecheck
+          refs="repos/$GITHUB_REPOSITORY/git/refs"
+          if gh api "$refs/heads/live" >/dev/null 2>&1; then
+            # never backwards: GitHub refuses a version that doesn't contain the live one
+            gh api -X PATCH "$refs/heads/live" -f sha="$GITHUB_SHA" -F force=false >/dev/null
+          else
+            gh api "$refs" -f ref=refs/heads/live -f sha="$GITHUB_SHA" >/dev/null
+          fi
+          echo "This version is live. The server installs it within a few minutes." >> "$GITHUB_STEP_SUMMARY"
+      - name: Waiting for an OK
+        if: env.AUTO_LIVE != 'yes' && github.event_name != 'workflow_dispatch'
+        run: echo "Tests passed. To put it live, press Run workflow on main." >> "$GITHUB_STEP_SUMMARY"

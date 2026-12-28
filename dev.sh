@@ -115,6 +115,7 @@ if [ "$MODE" = check ]; then
     elif command -v pipx >/dev/null; then pipx run ruff==0.16.9 check "$@"
     else log "ruff isn't installed (pip install ruff), skipping"; fi
   }
+  # shellcheck disable=SC2329  # called through step
   in_dir() { (cd "$1" && "${@:2}"); }  # in_dir folder command...
   step "Lint the backend" ruff_check "$BACKEND"
   step "Lint the edge service" in_dir "$ROOT/edge" ruff_check .
