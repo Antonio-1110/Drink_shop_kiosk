@@ -1,15 +1,9 @@
 # Weekly pull requests that update dependencies, grouped so each app gets at
 # most one PR for minor and patch updates. CI runs on each one.
+# kiosk_backend/ is left out: it is being replaced by the shared base, and its
+# open-ended requirements pick up new versions whenever its image is rebuilt.
 version: 2
 updates:
-  - package-ecosystem: pip
-    directory: /kiosk_backend
-    schedule:
-      interval: weekly
-    groups:
-      python-minor:
-        update-types: [minor, patch]
-
   - package-ecosystem: npm
     directory: /kiosk-app
     schedule:
