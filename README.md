@@ -5,16 +5,29 @@ Self-order kiosk for a drink shop: a React + Vite touchscreen UI and a Django RE
 New here (person or agent)? [AGENTS.md](AGENTS.md) routes you: the [repo map](docs/map/AGENTS.md) of the backend, the [business plan](docs/business/business-plan.md) (costs per drink, payment fees, break-even) and the [hardware spec](docs/hardware-spec.md).
 
 
-## Moving to the shared base
+## Built on the shared base
 
-The touchscreen (`kiosk-app/`), the phone ordering site (`mobile-app/`) and the machine program (`edge/`) now use the shared base in the POS repo (`Antonio-1110/pos`, `backend/`). `kiosk_backend/` is the old backend: it stays until the base also has custom drinks and the technician app, and the sections below still describe it. To try the new setup with test payments and a simulated machine:
+Menus, orders, payments, stock and the phone ordering site come from the shared base in the POS repo (`Antonio-1110/pos`). This repo holds only what is special about a drink kiosk:
+
+| Folder | What it is |
+|---|---|
+| `kiosk-app/` | the touchscreen and the pickup screen |
+| `edge/` | the machine program |
+| `site/demo-kiosk/` | our own pieces of the base's takeout site: drink pictures, the Nutri-Grade mark and the locker code. The folder's name is the business's short name in the base. What a piece can do is in the POS repo's `sites/README.md` |
+| `BASE_VERSION` | the base version this repo was checked with |
+
+`kiosk_backend/` is the old backend: it stays until the base also has custom drinks and the technician app, and the sections below still describe it.
+
+To try it with test payments and a simulated machine:
 
 ```bash
 sh ~/pos/backend/demo.sh   # a practice copy of the base, on port 8097
 ./demo.sh                  # builds and starts the screens; ./demo.sh stop ends them
 ```
 
-Kiosk: http://localhost:8098. Pickup screen: http://localhost:8098/pickup. Phone site: http://localhost:8099.
+Kiosk: http://localhost:8098. Pickup screen: http://localhost:8098/pickup. Phone site: http://localhost:8097/order/demo-kiosk.
+
+**Taking a newer base:** run `base-test/run.sh base-2` (needs Docker and a clone of the POS repo). It starts a throwaway copy of that version and takes phone orders through payment, the machine program and the locker, and checks prices and our site pieces. If it passes, put `base-2` in `BASE_VERSION` and commit. A real server runs that version of the base with `SITES_DIR` pointing at `site/`.
 
 ## Run it locally
 
@@ -211,7 +224,7 @@ Then it opens, updates and clears **alerts** (admin → Alerts) for: a machine s
 - each order's stock movements add up to its holds;
 - no two open orders at a shop share a pickup PIN.
 
-## Testing the mobile app on a phone
+## Reaching the old backend from a phone
 
 ```
 ./dev.sh --lan            # or ./dev.sh --lan --backend to skip the kiosk UI
@@ -219,41 +232,32 @@ Then it opens, updates and clears **alerts** (admin → Alerts) for: a machine s
 
 The backend then listens on your network as well as on localhost, and prints the address phones use (`http://<your computer's IP>:8000`). Keep the phone on the same Wi-Fi. Without `--lan` the backend only answers on this computer. For a server, set `DJANGO_ALLOWED_HOSTS` to its host name instead.
 
-No CORS setup is needed: the phone app isn't a browser page, and the browser versions of both apps go through their dev server's `/api` proxy.
+No CORS setup is needed: the kiosk goes through its dev server's `/api` proxy.
 
 ## API contract
 
 The backend's endpoints are described in [`kiosk_backend/openapi.yaml`](kiosk_backend/openapi.yaml) (OpenAPI 3). With the backend running, browse it at http://localhost:8000/api/docs/. After changing an endpoint, regenerate the file with `python manage.py spectacular --file openapi.yaml`; a test fails if it is out of date.
 
-## Mobile app
-
-`mobile-app/` is an Expo (React Native) app for customers to pre-order from their phone,
-using the same backend and look as the kiosk. It also runs in a browser:
-
-```
-cd mobile-app && npm install && npm run web
-```
-
-See [mobile-app/README.md](mobile-app/README.md) for running it on a phone.
-
 ## Drink designer
 
-Customers can build their own drink from the shop's ingredients, on the kiosk ("Design your own") and in the mobile app. Liquids share the cup by each ingredient's `share` (tea 3 : milk 2 : fruit 1), so picking more of them makes each smaller; toppings split the size's topping allowance. The sugar level sets the Brown sugar syrup and the ice level sets the ice.
+Customers can build their own drink from the shop's ingredients, on the kiosk ("Design your own"). The base has no custom drinks yet, so the page is hidden for now; the phone version was removed with the old phone app and is in the git history before 2026-12-28 (`mobile-app/parked/`). Liquids share the cup by each ingredient's `share` (tea 3 : milk 2 : fruit 1), so picking more of them makes each smaller; toppings split the size's topping allowance. The sugar level sets the Brown sugar syrup and the ice level sets the ice.
 
-Staff set prices and amounts in the Django admin: the designer settings hold a cup price per size, a default price per liquid and per topping, and the amounts per size, and each ingredient can override its price. Both apps read these from `GET /ordering/designer/options/`.
+Staff set prices and amounts in the Django admin: the designer settings hold a cup price per size, a default price per liquid and per topping, and the amounts per size, and each ingredient can override its price. The kiosk reads these from `GET /ordering/designer/options/`.
 
-In the app, "Kiosk QR" shows the drink as a code like `DD1:144:OT-OM-TP`: size, sugar and ice digits, then each ingredient's short code. The kiosk's designer page reads it from a QR reader that types like a keyboard, from a `?code=` link, or typed into the box, and fills in the drink.
+A designed drink can be written as a code like `DD1:144:OT-OM-TP`: size, sugar and ice digits, then each ingredient's short code. The kiosk's designer page reads it from a QR reader that types like a keyboard, from a `?code=` link, or typed into the box, and fills in the drink.
 
 ## Tests
 
 ```
-./dev.sh --check     # everything CI runs: lint, backend + edge + kiosk tests, kiosk build, mobile typecheck
+./dev.sh --check     # everything CI runs: lint, backend + edge + kiosk tests, kiosk build
 ./dev.sh --test      # just the backend and edge service tests
 ```
 
 Run `./dev.sh --check` before pushing to main. CI (`.github/workflows/ci.yml`) runs the same checks after the push, and it fails if test coverage drops below 90% for the backend (`kiosk_backend/pyproject.toml`) or for the edge service (`edge/pyproject.toml`).
 
-The kiosk and the phone app work out a designed drink's price and Nutri-Grade on their own, to show it before the order is placed. `test-cases/` holds what the backend charges and grades for a set of drinks, and `kiosk-app/src/parity.test.js` checks both apps against it. After you deliberately change pricing or grading in the backend, refresh the file with `UPDATE_TEST_CASES=1 python manage.py test ordering.test_app_parity` (in `kiosk_backend/`), then update both apps until the kiosk tests pass again.
+`base-test/run.sh` checks this repo against the shared base (see above). CI can't run it, because the POS repo is private, so run it before changing `BASE_VERSION`, `edge/` calls or `site/`.
+
+`test-cases/` holds what the old backend charges and grades for a set of designed drinks. After you deliberately change pricing or grading there, refresh the file with `UPDATE_TEST_CASES=1 python manage.py test ordering.test_app_parity` (in `kiosk_backend/`).
 
 
 ## What's next

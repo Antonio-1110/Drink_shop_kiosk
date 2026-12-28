@@ -38,7 +38,7 @@ The machine needs millilitres, not names: a recipe is ingredient amounts for 100
 | Surface | Role |
 |---|---|
 | staff admin | write |
-| kiosk-app, mobile-app | read menu |
+| kiosk-app | read menu |
 | machine | reads recipe per order |
 
 ## See

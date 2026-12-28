@@ -9,7 +9,8 @@ An unstaffed bubble tea kiosk for Singapore: customers order on a touchscreen or
 | `kiosk_backend/` | Django + DRF backend: `ordering/`, `checkout/` (payments), `operation/` (shops, machines, stock), `dashboard/` (staff charts), `technician/` (staff phone app at /tech/, logbook) |
 | `edge/` | Python service on each shop's edge computer: machine driver, fridge probes, outbox |
 | `kiosk-app/` | React + Vite touchscreen ordering UI |
-| `mobile-app/` | Expo (React Native) phone app; has its own [AGENTS.md](mobile-app/AGENTS.md) |
+| `site/` | Our own pieces of the shared base's phone ordering site |
+| `BASE_VERSION`, `base-test/` | The base version this repo was checked with, and the check |
 | `deploy/`, `docker-compose.yml` | Docker + Postgres deployment, backups |
 | `test-cases/` | Plain-language test cases the backend tests follow |
 | `docs/` | Reference docs: [hardware spec](docs/hardware-spec.md), [payments](docs/payments.md), [business plan](docs/business/CONTEXT.md), [repo map](docs/map/AGENTS.md) |
@@ -21,7 +22,9 @@ An unstaffed bubble tea kiosk for Singapore: customers order on a touchscreen or
 |---|---|---|
 | changing any backend model or flow | [repo map](docs/map/AGENTS.md), then [what a change hits](docs/map/effects/CONTEXT.md) | `./dev.sh --check` passes |
 | running the app locally | [README](README.md) | `./dev.sh` starts both sides |
-| working on the kiosk or phone screens | `kiosk-app/` or `mobile-app/` | lint + build/typecheck pass |
+| working on the kiosk screens | `kiosk-app/` | lint, tests and build pass |
+| working on the phone ordering site | `site/`; the site itself is in the POS repo (`web/order.*`) | kiosk tests and `base-test/run.sh` pass |
+| taking a newer base | [README](README.md#built-on-the-shared-base) | `base-test/run.sh <version>` passes, `BASE_VERSION` changed |
 | working on the machine side | [edge README](edge/README.md) | `./dev.sh --backend --edge` runs a drink |
 | pricing, costs, payment fees, break-even | [business plan contract](docs/business/CONTEXT.md) | model rerun, plan updated |
 | deploying | [deploy README](deploy/README.md) | staging healthy |

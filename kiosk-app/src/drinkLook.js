@@ -1,5 +1,6 @@
 // Until the shop has photos, each drink gets a drawn cup tinted from its name and category.
 // A drink with an image_url shows the photo instead (see components/DrinkArt.jsx).
+// site/demo-kiosk/site.js has the same colours for the phone site; site.test.js fails when they differ.
 const KEYWORD_LOOKS = [
     [/mango/i, { liquid: '#f2b23e', top: '#f7cf73', backdrop: '#fbefd6' }],
     [/passion/i, { liquid: '#e9a23b', top: '#f3c46b', backdrop: '#fbeed8', seeds: true }],

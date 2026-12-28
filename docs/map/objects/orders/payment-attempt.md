@@ -38,7 +38,7 @@ Payment notices can arrive twice, late, or for the wrong amount. A unique (metho
 | Surface | Role |
 |---|---|
 | payment providers (webhooks) | write through `confirm_payment` |
-| kiosk-app, mobile-app | start a payment, poll status |
+| kiosk-app | start a payment, poll status |
 
 ## See
 

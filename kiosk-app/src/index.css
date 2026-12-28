@@ -1,5 +1,4 @@
-/* Design tokens for the whole kiosk. The palette matches the mobile app's
-   (mobile-app/constants/theme.ts): tea green for actions, milk and latte surfaces,
+/* Design tokens for the whole kiosk. The palette: tea green for actions, milk and latte surfaces,
    brown-sugar amber for small highlights. Fonts are bundled so the kiosk works offline. */
 @import '@fontsource-variable/fraunces';
 @import '@fontsource-variable/inter';

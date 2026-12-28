@@ -12,7 +12,7 @@ A customer's order moves from screen to sealed cup.
 
 ## Input → Movement → Output
 
-A cart from kiosk-app or mobile-app becomes a PENDING order with stock held. A payment confirmation makes it PAID; the machine takes it, makes it and reports READY or FAILED. The customer's PIN or QR opens their pickup locker, which collects it, or the order is refunded.
+A cart from kiosk-app becomes a PENDING order with stock held. A payment confirmation makes it PAID; the machine takes it, makes it and reports READY or FAILED. The customer's PIN or QR opens their pickup locker, which collects it, or the order is refunded.
 
 ## Why this shape
 

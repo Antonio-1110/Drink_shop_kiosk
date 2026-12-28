@@ -16,7 +16,7 @@ Clusters (by how an editor asks, not by Django app):
 
 Schema: [_meta/schema.md](_meta/schema.md). New card: copy `_templates/object.md` or `_templates/process.md`, then run `python -I _tools/index.py docs/map/objects/<cluster>` from the repo root.
 
-Not mapped (own their docs): `kiosk-app/`, `mobile-app/` (screen code, owned by the redesign work), `dashboard/` (reads orders, writes only through the services the cards name).
+Not mapped (own their docs): `kiosk-app/`, `site/` (screen code), `dashboard/` (reads orders, writes only through the services the cards name).
 
 ## Check
 `python -I _tools/links.py` passes, and a card's citations still point at the lines they name. A card whose code moved is set to `stale` until re-verified.

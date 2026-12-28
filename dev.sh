@@ -7,9 +7,9 @@
 #   ./dev.sh --frontend   run only the frontend
 #   ./dev.sh --setup      install dependencies and migrate, then exit
 #   ./dev.sh --test       run the backend and edge service tests, then exit
-#   ./dev.sh --check      run what CI runs (lint, all tests, kiosk build, mobile typecheck);
+#   ./dev.sh --check      run what CI runs (lint, all tests, kiosk build);
 #                         use it before pushing to main, since no pull request runs CI first
-#   ./dev.sh --lan        also let phones on your Wi-Fi reach the backend (mobile app testing);
+#   ./dev.sh --lan        also let phones on your Wi-Fi reach the backend (the technician app);
 #                         combine with --backend to skip the kiosk UI
 #   ./dev.sh --edge       also run the kiosk's edge service with the simulated machine, which
 #                         makes paid orders (combine with --backend); see edge/README.md
@@ -126,18 +126,11 @@ if [ "$MODE" = check ]; then
   step "No missing migrations" in_dir "$BACKEND" "$PY" manage.py makemigrations --check --dry-run
   if command -v npm >/dev/null; then
     setup_frontend
-    MOBILE="$ROOT/mobile-app"
-    if [ ! -f "$MOBILE/node_modules/.package-lock.json" ] || [ "$MOBILE/package-lock.json" -nt "$MOBILE/node_modules/.package-lock.json" ]; then
-      log "Installing mobile app dependencies"
-      in_dir "$MOBILE" npm ci --no-audit --no-fund
-    fi
     step "Kiosk lint" in_dir "$FRONTEND" npm run --silent lint
-    step "Kiosk tests (including the app/backend parity checks)" in_dir "$FRONTEND" npm test --silent
+    step "Kiosk tests (including prices and the takeout site pieces)" in_dir "$FRONTEND" npm test --silent
     step "Kiosk build" in_dir "$FRONTEND" npm run --silent build
-    step "Mobile lint" in_dir "$MOBILE" npm run --silent lint
-    step "Mobile typecheck" in_dir "$MOBILE" npm run --silent typecheck
   else
-    log "npm isn't installed: kiosk and mobile checks skipped"
+    log "npm isn't installed: kiosk checks skipped"
   fi
   if [ "${#FAILED[@]}" -gt 0 ]; then
     die "Failed: ${FAILED[*]}"

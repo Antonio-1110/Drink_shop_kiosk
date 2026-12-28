@@ -32,14 +32,14 @@ An unstaffed shop must explain every order after the fact, so status changes go 
 
 ## If you change this
 
-- **Hits:** `TRANSITIONS`, `OPEN`, `PAID_FOR` in `status.py`; the dashboard's sold/awaiting lists (`kiosk_backend/dashboard/data.py`); kiosk-app and mobile-app status screens (owned by the screens work); `check_orders` reconciliation; `openapi.yaml`
+- **Hits:** `TRANSITIONS`, `OPEN`, `PAID_FOR` in `status.py`; the dashboard's sold/awaiting lists (`kiosk_backend/dashboard/data.py`); kiosk-app status screens (owned by the screens work); `check_orders` reconciliation; `openapi.yaml`
 - **Does not hit:** Inventory directly (stock moves through StockHold and `adjust_stock`)
 
 ## Surfaces
 
 | Surface | Role |
 |---|---|
-| kiosk-app, mobile-app | create, read status |
+| kiosk-app | create, read status |
 | machine (edge) | PAID → PREPARING → READY/FAILED |
 | payments | PENDING → PAID |
 | staff dashboard | reads; acts through services |

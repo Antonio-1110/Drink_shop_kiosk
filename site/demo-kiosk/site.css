@@ -1,0 +1,4 @@
+/* The kiosk's own pieces only; everything else is the shared site's. The grade colours are HPB's. */
+.nutri{display:inline-flex;margin-top:4px;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#fff;color:#14271f;line-height:1.15}
+.nutri>b{display:grid;place-items:center;min-width:26px;font-size:16px;color:#fff}.nutri-C{background:#f5a300}.nutri-D{background:#e03c31}
+.nutri>span{padding:2px 7px}.nutri small,.nutri strong{display:block}.nutri small{font-size:10px}.nutri strong{font-size:12px}

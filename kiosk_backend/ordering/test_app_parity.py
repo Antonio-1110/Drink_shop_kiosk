@@ -1,12 +1,11 @@
-"""The kiosk and the phone app preview a designed drink's recipe, price and Nutri-Grade themselves
-(kiosk-app/src/designer.js, mobile-app/lib/designer.ts). The backend decides what is charged and
+"""The kiosk previews a designed drink's recipe, price and Nutri-Grade itself
+(kiosk-app/src/designer.js). The backend decides what is charged and
 recorded. These tests write down what the backend does for a set of designs in
-test-cases/designer.json, and the kiosk's tests (kiosk-app/src/parity.test.js) check that both
-apps agree with it. test-cases/nutrigrade.json does the same for the grade thresholds.
+test-cases/designer.json. test-cases/nutrigrade.json does the same for the grade thresholds.
 
 After changing how the backend prices or grades drinks, update the file with
     UPDATE_TEST_CASES=1 python manage.py test ordering.test_app_parity
-and then make the apps match it until `npm test` in kiosk-app passes.
+and make the kiosk's designer match it.
 """
 import json
 import os

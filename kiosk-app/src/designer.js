@@ -1,6 +1,5 @@
 // Building your own drink: how much of each ingredient goes in, its price, its Nutri-Grade,
 // and the drink code customers bring to the kiosk.
-// mobile-app/lib/designer.ts is the same logic in TypeScript; change both together.
 import { nutriGrade } from './nutrigrade';
 
 export const findIngredient = (options, code) => options.ingredients.find((i) => i.code === code);
