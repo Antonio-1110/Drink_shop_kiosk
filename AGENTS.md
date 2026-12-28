@@ -32,6 +32,6 @@ An unstaffed bubble tea kiosk for Singapore: customers order on a touchscreen or
 
 ## House rules
 
-- Commit and push straight to `main`; no pull requests (owner's rule since 2026-10-24). Run the checks first, since no PR CI gate runs before main. When CI passes on `main`, the server installs that version by itself (`deploy/live.sh`).
+- Commit and push straight to `main`; no pull requests (owner's rule since 2026-10-24). Run the checks first, since no PR CI gate runs before main. The owner updates the server by hand (see the README); automatic updates (`deploy/live.sh`) exist but are not switched on.
 - Order status changes only through `kiosk_backend/ordering/status.py`; stock only through `Inventory.adjust_stock`.
 - After adding or moving docs, run `python -I _tools/links.py`.

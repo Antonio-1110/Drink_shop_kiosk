@@ -1,7 +1,7 @@
 # Runs on every pull request and on pushes to main. Each job checks that its folder exists
 # first and passes without doing anything when it doesn't. Security audits are in
 # security.yml.
-# When everything passes on main, the version goes live: the branch `live` moves to it, and the server installs
+# When everything passes on main, the branch `live` moves to it. If automatic updates are switched on, the server installs
 # whatever `live` points at within a few minutes (deploy/live.sh; how it works: deploy/server/README.md in the POS repo).
 name: CI
 

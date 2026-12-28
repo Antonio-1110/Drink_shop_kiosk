@@ -29,7 +29,7 @@ Kiosk: http://localhost:8098. Pickup screen: http://localhost:8098/pickup. Phone
 
 **Taking a newer base:** run `base-test/run.sh base-2` (needs Docker and a clone of the POS repo). It starts a throwaway copy of that version and takes phone orders through payment, the machine program and the locker, and checks prices and our site pieces. If it passes, put `base-2` in `BASE_VERSION` and commit. A real server runs that version of the base with `SITES_DIR` pointing at `site/`.
 
-**On the server** the screens run as a service with their own copy of that base version, and update themselves once a version on `main` passes the tests: [deploy/live.sh](deploy/live.sh), and `deploy/server/README.md` in the POS repo. Whether that happens by itself or waits for an OK is `AUTO_LIVE` in `.github/workflows/ci.yml`.
+**On the server**, update by hand: `cd ~/apps/kiosk && git pull && ./demo.sh`. The server can also update the kiosk itself once a version on `main` passes the tests, with its own copy of that base version ([deploy/live.sh](deploy/live.sh), and `deploy/server/README.md` in the POS repo). That is not switched on.
 
 ## Run it locally
 

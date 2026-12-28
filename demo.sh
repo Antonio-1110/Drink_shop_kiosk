@@ -11,7 +11,8 @@ RUN="$ROOT/edge/edge-data/demo"
 stop() { for f in "$RUN"/*.pid; do [ -f "$f" ] && kill "$(cat "$f")" 2>/dev/null; rm -f "$f"; done; true; }
 stop
 [ "${1:-}" = stop ] && exit 0
-curl -fsS -o /dev/null http://localhost:8097/healthz || { echo "Start the base first: sh $BASE_REPO/demo.sh"; exit 1; }
+# it may have been restarted a moment ago, so give it a few seconds
+curl -fsS -o /dev/null --retry 15 --retry-delay 1 --retry-all-errors http://localhost:8097/healthz 2>/dev/null || { echo "Start the base first: sh $BASE_REPO/demo.sh"; exit 1; }
 RUNS="$(git -C "$BASE_REPO" describe --tags --match 'base-*' 2>/dev/null || echo unknown)"
 WANT="$(cat "$ROOT/BASE_VERSION")"
 [ "$RUNS" = "$WANT" ] || echo "Note: the base here is at $RUNS; this repo was checked with $WANT (base-test/run.sh)."
@@ -21,7 +22,8 @@ if ! curl -fsS http://localhost:8097/order/demo-kiosk | grep -q /site/demo-kiosk
   for _ in $(seq 40); do curl -fsS -o /dev/null http://localhost:8097/healthz 2>/dev/null && break; sleep 0.5; done
 fi
 mkdir -p "$RUN"
-[ -d "$ROOT/kiosk-app/node_modules" ] || (cd "$ROOT/kiosk-app" && npm ci --no-audit --no-fund)
+# again when a pull brought newer packages
+[ "$ROOT/kiosk-app/node_modules/.package-lock.json" -nt "$ROOT/kiosk-app/package-lock.json" ] || (cd "$ROOT/kiosk-app" && npm ci --no-audit --no-fund)
 (cd "$ROOT/kiosk-app" && npx vite build --outDir "$RUN/kiosk" --emptyOutDir >/dev/null)
 # a new key each time; only its fingerprint is kept by the base
 KEY="$(sh "$BASE_REPO/demo.sh" manage machine_key tampines-1 --shop "$(curl -fsS 'http://localhost:8097/v1/shops?business=demo-kiosk' |
