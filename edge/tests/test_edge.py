@@ -1,3 +1,4 @@
+import http.client
 import json
 import os
 import tempfile
@@ -448,26 +449,43 @@ class ServerTest(unittest.TestCase):
             return e.code, e.headers, e.read()
 
     def test_proxies_api_without_prefix(self):
-        code, _, body = self.get('/api/ordering/orders/', b'{"a": 1}')
+        code, _, body = self.get('/api/shops/x/orders', b'{"a": 1}')
         self.assertEqual(code, 201)
         got = json.loads(body)
-        self.assertEqual((got['path'], got['body']), ('/v1/ordering/orders/', '{"a": 1}'))
+        self.assertEqual((got['path'], got['body']), ('/v1/shops/x/orders', '{"a": 1}'))
 
     def test_order_headers_and_caller_are_passed_on(self):
-        req = urllib.request.Request(self.base + '/api/orders/x?y=1', data=b'{}', headers={
+        req = urllib.request.Request(self.base + '/api/orders/x/cancel?y=1', data=b'{}', headers={
             'Content-Type': 'application/json', 'X-Order-Token': 'tok', 'Idempotency-Key': 'idem-1',
-            'X-Forwarded-For': '203.0.113.9', 'Authorization': 'Key abc'})
+            'X-Forwarded-For': '203.0.113.9', 'Authorization': 'Key abc', 'Cookie': 'pos_owner=x'})
         with urllib.request.urlopen(req, timeout=5) as res:
             got = json.loads(res.read())
-        self.assertEqual(got['path'], '/v1/orders/x?y=1')
+        self.assertEqual(got['path'], '/v1/orders/x/cancel?y=1')
         headers = {k.lower(): v for k, v in got['headers'].items()}
         self.assertEqual((headers['x-order-token'], headers['idempotency-key']), ('tok', 'idem-1'))
         self.assertEqual(headers['x-forwarded-for'], '203.0.113.9, 127.0.0.1')
+        # a key or an owner's cookie is not the screen's to send
+        self.assertNotIn('authorization', headers)
+        self.assertNotIn('cookie', headers)
         # with none sent, the caller's own address is given
-        self.assertEqual(json.loads(self.get('/api/shops', b'{}')[2])['headers']['X-Forwarded-For'], '127.0.0.1')
+        self.assertEqual(json.loads(self.get('/api/shops/x/quote', b'{}')[2])['headers']['X-Forwarded-For'], '127.0.0.1')
 
     def test_v1_in_the_path_is_not_doubled(self):
-        self.assertEqual(json.loads(self.get('/api/v1/shops', b'{}')[2])['path'], '/v1/shops')
+        self.assertEqual(json.loads(self.get('/api/v1/shops/x/quote', b'{}')[2])['path'], '/v1/shops/x/quote')
+
+    def test_only_the_screens_own_calls_are_passed_on(self):
+        for method, path in (('GET', '/api/v1/manage/me'), ('POST', '/api/v1/manage/signin'), ('POST', '/api/v1/machine/next-order'),
+                             ('POST', '/api/v1/pair'), ('GET', '/api/v1/orders/x/../../manage/me'), ('GET', '/api/v1/orders/%2e%2e'),
+                             ('GET', '/api/../django-admin/'), ('GET', '/api'), ('POST', '/api/v1/orders/x'), ('DELETE', '/api/v1/orders/x')):
+            c = http.client.HTTPConnection('127.0.0.1', self.edge.server_port, timeout=5)
+            c.request(method, path, body=b'{}' if method == 'POST' else None)
+            self.assertEqual(c.getresponse().status, 404, path)
+            c.close()
+        self.assertEqual(self.get('/api/shops/x/orders', b'x' * 70000)[0], 413)
+        c = http.client.HTTPConnection('127.0.0.1', self.edge.server_port, timeout=5)
+        c.request('POST', '/api/shops/x/orders', headers={'Content-Length': '-1'})
+        self.assertEqual(c.getresponse().status, 413)
+        c.close()
 
     def test_serves_ui_and_falls_back_to_index(self):
         self.assertEqual(self.get('/assets/app.js')[2], b'console.log(1)')

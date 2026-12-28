@@ -4,7 +4,8 @@
   pickup station screen (pickup.html) at /pickup for the locker wall's own screen.
 - Forwards /api/<path> to the base as /v1/<path> (a path that already starts /api/v1 isn't doubled), so the
   screen sees one origin. The machine key is not added: the screen orders like any customer, with its own
-  X-Order-Token and Idempotency-Key. X-Forwarded-For carries the screen's caller, so the base's rate limits
+  X-Order-Token and Idempotency-Key. Only the calls in CALLS are passed on, without cookies or keys: whoever
+  reaches this screen must not reach the owner's, staff's or machine's side of the base. X-Forwarded-For carries the screen's caller, so the base's rate limits
   count each phone or customer, not the edge.
 - GET /edge/status says whether the edge is online, the dairy lock and the module states, so the
   screen can show "temporarily closed" when the edge can't reach the backend.
@@ -13,15 +14,33 @@ import json
 import logging
 import mimetypes
 import os
+import re
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 logger = logging.getLogger('edge.server')
 
-FORWARD_REQUEST = ('Content-Type', 'Accept', 'Accept-Language', 'Authorization', 'Cookie', 'X-CSRFToken',
-                   'X-Order-Token', 'Idempotency-Key')
-FORWARD_REPLY = ('Content-Type', 'Set-Cookie', 'Cache-Control', 'Location', 'Retry-After')
+FORWARD_REQUEST = ('Content-Type', 'Accept', 'Accept-Language', 'X-Order-Token', 'Idempotency-Key')
+FORWARD_REPLY = ('Content-Type', 'Cache-Control', 'Location', 'Retry-After')
+
+MAX_BODY = 64 * 1024        # the biggest thing a screen sends is an order
+
+# what the screens in kiosk-app use (kiosk-app/src/api.js), and the test bank's page
+CALLS = [(methods, re.compile(path)) for methods, path in (
+    (('GET', 'HEAD'), r'/v1/shops'),
+    (('GET', 'HEAD'), r'/v1/shops/[\w-]+/menu'),
+    (('POST',), r'/v1/shops/[\w-]+/(quote|orders|pickup)'),
+    (('GET', 'HEAD'), r'/v1/orders/[\w-]+'),
+    (('POST',), r'/v1/orders/[\w-]+/(cancel|payments)'),
+    (('GET', 'HEAD'), r'/v1/pickup/unlocks/[\w-]+'),
+    (('GET', 'HEAD', 'POST'), r'/v1/payments/sandbox/[\w.:=-]+'),
+)]
+
+
+def allowed(method, path):
+    path = path.split('?', 1)[0]
+    return any(method in methods and pattern.fullmatch(path) for methods, pattern in CALLS)
 
 
 def api_path(path):
@@ -51,11 +70,18 @@ def make_handler(backend_url, ui_dir, status=None, timeout=15.0):
                 self.wfile.write(body)
 
         def proxy(self):
-            length = int(self.headers.get('Content-Length') or 0)
+            path = api_path(self.path)
+            length = self.headers.get('Content-Length') or '0'
+            if not allowed(self.command, path) or not length.isdecimal() or int(length) > MAX_BODY:
+                self.close_connection = True        # its body was not read
+                if allowed(self.command, path):
+                    return self.reply(413, b'{"error": "too_big", "message": "That is too much to send at once."}')
+                return self.reply(404, b'{"error": "not_found", "message": "Not found."}')
+            length = int(length)
             body = self.rfile.read(length) if length else None
             headers = {h: self.headers[h] for h in FORWARD_REQUEST if self.headers.get(h)}
             headers['X-Forwarded-For'] = ', '.join(filter(None, [self.headers.get('X-Forwarded-For'), self.client_address[0]]))
-            url = backend_url + api_path(self.path)
+            url = backend_url + path
             req = urllib.request.Request(url, data=body, method=self.command, headers=headers)
             try:
                 try:

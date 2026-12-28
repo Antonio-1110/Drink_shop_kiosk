@@ -39,7 +39,7 @@ While a machine has a key, its shop only takes orders while the edge service is 
 | `EDGE_HOST`, `EDGE_PORT` | `127.0.0.1`, `8080` | the screen's server |
 | `EDGE_HEARTBEAT_SECONDS`, `EDGE_TEMPS_SECONDS`, `EDGE_POLL_SECONDS` | 60, 60, 3 | timings |
 
-The screen's server forwards `/api/<path>` to the base as `/v1/<path>`, passing `X-Order-Token`, `Idempotency-Key` and `X-Forwarded-For` (the caller's address is added, so the base's rate limits count each customer).
+The screen's server forwards `/api/<path>` to the base as `/v1/<path>`, but only the calls the screens make (`CALLS` in `server.py`: shops, menu, orders, payment, pickup), so whoever reaches the screen can't reach the owner, staff or machine side. A new call in `kiosk-app/src/api.js` must be added there too. It passes `X-Order-Token`, `Idempotency-Key` and `X-Forwarded-For` (the caller's address is added, so the base's rate limits count each customer).
 
 ### Which dispenser takes an ingredient
 
