@@ -128,7 +128,8 @@ def parse_fields(data):
 def qr_png_data_url(payload, box_size=10):
     """The QR code as a PNG data: URL, ready for an <img src>."""
     import qrcode  # only needed for images, so the payload functions work without it
-    img = qrcode.make(payload, box_size=box_size)
+    from qrcode.image.pure import PyPNGImage  # plain PNG writer: no Pillow to keep patched
+    img = qrcode.make(payload, box_size=box_size, image_factory=PyPNGImage)
     buf = io.BytesIO()
-    img.save(buf, format="PNG")
+    img.save(buf)
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
