@@ -111,7 +111,7 @@ class TryLaterTest(unittest.TestCase):
 
     def test_client_reads_retry_after(self):
         for header, seconds in (('30', 30), ('Wed, 21 Oct 2026 07:28:00 GMT', None)):
-            client = BackendClient('http://x/', 'k', transport=lambda *a: (429, b'', header))
+            client = BackendClient('http://x/', 'k', transport=lambda *a, header=header: (429, b'', header))
             with self.assertRaises(BackendRefused) as caught:
                 client.lockers()
             self.assertEqual(caught.exception.retry_after, seconds)
