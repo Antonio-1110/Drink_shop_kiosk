@@ -12,6 +12,8 @@ What it does, in a loop:
 
 When the base can't be reached it finishes the drink in hand, keeps reading temperatures, and keeps every report in `edge-data/outbox.json` until the base is back. If the edge stops in the middle of a drink, that order is reported `failed` when it starts again (never made twice). An outbox file saved by the older version is still read; reports for orders the base doesn't know are refused and dropped.
 
+**Refused for now.** A reply of 401 or 403 (the key was changed or is wrong), 408 or 429 (too slow, too many calls) keeps the report queued: it is tried again after 5 seconds, doubling to once a minute, or after a 429's `Retry-After`, and logged once. Everything behind it waits too, so the base gets reports in order, and no new order is taken until they are through. After changing the key, give the edge the new one and restart it; the queue is then sent. Do this within two hours: after that the base gives up on a drink the edge never reported, and refunds it. Only a real refusal (400, 404, 409, 422 and the rest) drops a report.
+
 **Lost replies.** If the reply to `next-order` is lost on the network, the base has already moved the order to `making`. After any `next-order` that got no answer, and at start-up, once nothing is waiting to be reported, the edge asks `GET machine/orders` (what the base thinks this machine is making) and makes every order in it that it has no record of taking. Nothing new is taken until that question has been answered.
 
 ## Run it

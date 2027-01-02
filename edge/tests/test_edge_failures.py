@@ -11,8 +11,9 @@ from unittest import mock
 
 from edge_service import __main__ as cli
 from edge_service.backend import BackendClient, BackendRefused, urllib_transport
+from edge_service.outbox import Outbox
 
-from fakes import FakeBackend, job
+from fakes import Clock, FakeBackend, job
 from test_edge import service
 
 
@@ -44,6 +45,98 @@ class RefusedTest(unittest.TestCase):
         with self.assertLogs('edge.service', 'ERROR'):
             self.assertEqual(svc.tick(), [])
         self.assertTrue(svc.online)  # a 4xx is not a network problem
+
+
+class TryLaterTest(unittest.TestCase):
+    """A paid, made drink's report must survive a changed key, a rate limit or a timeout."""
+
+    def setUp(self):
+        self.backend, self.clock = FakeBackend(), Clock()
+        self.backend.statuses.update({'a': 'making', 'b': 'making'})
+        self.outbox = Outbox(clock=self.clock)
+        for order in ('a', 'b'):
+            self.outbox.add({'kind': 'progress', 'order': order, 'status': 'ready'})
+        self.calls, self.answer = [], None
+        real = self.backend.report_progress
+
+        def report(order_id, *args):
+            self.calls.append(order_id)
+            if self.answer:
+                raise self.answer
+            return real(order_id, *args)
+        self.backend.report_progress = report
+
+    def test_reports_are_kept_and_sent_in_order_once_accepted(self):
+        for code in (401, 403, 408, 429):
+            with self.subTest(code):
+                self.setUp()
+                self.answer = BackendRefused(code, None)
+                with self.assertLogs('edge.outbox', 'WARNING'):
+                    self.assertFalse(self.outbox.flush(self.backend))
+                self.assertEqual((len(self.outbox), self.calls), (2, ['a']))  # nothing overtakes the oldest
+                self.answer = None
+                self.clock.now += 5
+                with self.assertLogs('edge.outbox', 'INFO'):
+                    self.assertTrue(self.outbox.flush(self.backend))
+                self.assertEqual([p[0] for p in self.backend.progress], ['a', 'b'])
+
+    def test_waits_longer_each_time_and_logs_once(self):
+        self.answer = BackendRefused(401, None)
+        with self.assertLogs('edge.outbox', 'WARNING') as logs:
+            for _ in range(200):  # the lockers thread flushes every second
+                self.outbox.flush(self.backend)
+                self.clock.now += 1
+        self.assertEqual(len(logs.output), 1)
+        self.assertEqual(len(self.calls), 7)  # at 0, 5, 15, 35, 75, 135, 195 s
+
+    def test_retry_after_is_followed(self):
+        self.answer = BackendRefused(429, None, retry_after=90)
+        with self.assertLogs('edge.outbox', 'WARNING'):
+            self.outbox.flush(self.backend)
+        self.clock.now += 89
+        self.outbox.flush(self.backend)
+        self.assertEqual(len(self.calls), 1)
+        self.clock.now += 1
+        self.outbox.flush(self.backend)
+        self.assertEqual(len(self.calls), 2)
+
+    def test_real_refusals_are_dropped(self):
+        for code in (400, 404, 409, 422):
+            with self.subTest(code):
+                self.setUp()
+                self.answer = BackendRefused(code, None)
+                with self.assertLogs('edge.outbox', 'ERROR'):
+                    self.assertTrue(self.outbox.flush(self.backend))
+                self.assertEqual((len(self.outbox), self.calls), (0, ['a', 'b']))
+
+    def test_client_reads_retry_after(self):
+        for header, seconds in (('30', 30), ('Wed, 21 Oct 2026 07:28:00 GMT', None)):
+            client = BackendClient('http://x/', 'k', transport=lambda *a: (429, b'', header))
+            with self.assertRaises(BackendRefused) as caught:
+                client.lockers()
+            self.assertEqual(caught.exception.retry_after, seconds)
+        err = urllib.error.HTTPError('http://x', 429, 'Slow down', {'Retry-After': '7'}, io.BytesIO(b''))
+        with mock.patch('urllib.request.urlopen', side_effect=err):
+            self.assertEqual(urllib_transport('GET', 'http://x', {}, None, 1), (429, b'', '7'))
+
+    def test_check_in_refused_is_logged_once(self):
+        svc, _, clock = service(RefusingBackend())
+        with self.assertLogs('edge.service', 'ERROR') as logs:
+            for _ in range(5):
+                svc.tick()
+                clock.now += 60
+        self.assertEqual(len(logs.output), 1)
+
+    def test_a_door_is_not_opened_again_while_its_report_waits(self):
+        self.backend.unlocks = [{'id': 'u1', 'locker': 1, 'order': 'a'}]
+        self.answer = BackendRefused(429, None)
+        svc, hw, _ = service(self.backend, outbox=self.outbox)
+        opened = []
+        hw.pickup.unlock = opened.append
+        with self.assertLogs('edge.outbox', 'WARNING'):
+            svc.check_lockers()
+        svc.check_lockers()
+        self.assertEqual(opened, [1])
 
 
 class ProbeTest(unittest.TestCase):
