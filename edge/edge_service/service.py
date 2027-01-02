@@ -45,6 +45,7 @@ class EdgeService:
         self.clock, self.wall = clock, wall
         self.next_heartbeat = self.next_temps = 0.0
         self.online, self.shop_open, self.closed_reason = False, False, None
+        self.refused = None  # the code of the last refused check-in, so it's logged once
         self.chilled = []
         self.maintenance = False
         self.offline_retry = 5.0
@@ -92,12 +93,13 @@ class EdgeService:
             self.online = False
             return None
         except BackendRefused as e:
-            logger.error("Check-in refused: %s %s (is the machine key right?)", e.code, e.data)
-            self.online = False
+            if e.code != self.refused:
+                logger.error("Check-in refused: %s %s (is the machine key right?)", e.code, e.data)
+            self.refused, self.online = e.code, False
             return None
         if not self.online:
             logger.info("Backend reachable; shop %s", "open" if reply['shop_open'] else f"closed ({reply['closed_reason']})")
-        self.online = True
+        self.online, self.refused = True, None
         self.sent_states = states
         self.shop_open, self.closed_reason = reply['shop_open'], reply['closed_reason']
         self.chilled = reply.get('chilled', [])
@@ -221,7 +223,11 @@ class EdgeService:
         except (BackendUnavailable, BackendRefused):
             wanted = None
         opened = []
+        # while a door's report is still queued the base keeps asking for it: don't open it again
+        answered = {m.get('id') for m in list(self.outbox.pending) if isinstance(m, dict) and m.get('kind') == 'unlock'}
         for request in (wanted or {}).get('unlocks', []):
+            if request['id'] in answered:
+                continue
             number = request['locker']
             try:
                 pickup.unlock(number)
